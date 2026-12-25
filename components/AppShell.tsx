@@ -11,6 +11,7 @@ import {
   RotateCcw,
   ShieldCheck,
   SlidersHorizontal,
+  Workflow,
   X,
 } from "lucide-react";
 
@@ -22,6 +23,7 @@ import { DisclaimerBanner } from "./DisclaimerBanner";
 
 const NAV_ITEMS = [
   { href: "/", label: "Dashboard", shortLabel: "Home", icon: LayoutDashboard },
+  { href: "/how-it-works", label: "How it works", shortLabel: "How", icon: Workflow },
   { href: "/plan", label: "Action Plan", shortLabel: "Plan", icon: ListChecks },
   {
     href: "/simulator",
@@ -44,7 +46,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <DisclaimerBanner />
 
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-4 lg:gap-5">
             <Link
               href="/"
               className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -65,7 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {/* Desktop navigation */}
             <nav
               aria-label="Primary navigation"
-              className="hidden items-center gap-1 md:flex"
+              className="hidden items-center gap-1 lg:flex"
             >
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
@@ -75,7 +77,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     key={item.href}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition ${
+                    className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition xl:gap-2 xl:px-3 ${
                       active
                         ? "bg-teal-50 text-teal-800 ring-1 ring-inset ring-teal-200"
                         : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
@@ -100,12 +102,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }`}
             >
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">
+              <span className="hidden xl:inline">
                 {state.aaConsent.connected
                   ? "AA Connected (Simulated)"
                   : "Connect AA (Simulated)"}
               </span>
-              <span className="sm:hidden">AA Mock</span>
+              <span className="xl:hidden">AA Mock</span>
             </button>
 
             <button
@@ -123,16 +125,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main page content */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-5 sm:px-6 md:pb-10 md:pt-7">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-5 sm:px-6 lg:pb-10 lg:pt-7">
         {children}
       </main>
 
       {/* Mobile bottom tab navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       >
-        <div className="grid grid-cols-4">
+        <div className="grid grid-cols-5">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
@@ -161,7 +163,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-xl bg-slate-900 px-4 py-3 text-xs font-medium text-white shadow-lg md:bottom-6"
+          className="fixed bottom-20 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-xl bg-slate-900 px-4 py-3 text-xs font-medium text-white shadow-lg lg:bottom-6"
         >
           <div className="flex items-center gap-2">
             <CheckCircle2

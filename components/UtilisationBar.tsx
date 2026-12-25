@@ -61,27 +61,35 @@ export function UtilisationBar({
         </div>
       </div>
 
-      {/* Bar with target marker */}
-      <div
-        className="relative h-3.5 w-full overflow-visible rounded-full bg-slate-200/80 sm:mt-7"
-        role="progressbar"
-        aria-label={`${label}: ${clampedPct} percent`}
-        aria-valuenow={clampedPct}
-        aria-valuemin={0}
-        aria-valuemax={100}
-      >
-        <div
-          className={`h-full rounded-full transition-all duration-300 ${status.fill}`}
-          style={{ width: `${clampedPct}%` }}
-        />
-        <div
-          className="absolute -top-1 bottom-[-4px] w-0.5 bg-slate-900"
-          style={{ left: `${targetPct}%` }}
-          aria-hidden="true"
-        >
-          <span className="absolute -top-5 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold text-white sm:block">
+      {/* Reserved label row above bar — prevents overlap at 375px and desktop */}
+      <div className="relative pt-1">
+        <div className="relative mb-1.5 h-5 w-full" aria-hidden="true">
+          <span
+            className="absolute bottom-0 -translate-x-1/2 whitespace-nowrap rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white"
+            style={{ left: `${targetPct}%` }}
+          >
             {targetPct}% target
           </span>
+        </div>
+
+        {/* Bar with target marker tick */}
+        <div
+          className="relative h-3.5 w-full rounded-full bg-slate-200/80"
+          role="progressbar"
+          aria-label={`${label}: ${clampedPct} percent`}
+          aria-valuenow={clampedPct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${status.fill}`}
+            style={{ width: `${clampedPct}%` }}
+          />
+          <div
+            className="absolute -top-1 bottom-[-4px] w-0.5 rounded-full bg-slate-900"
+            style={{ left: `${targetPct}%` }}
+            aria-hidden="true"
+          />
         </div>
       </div>
 
