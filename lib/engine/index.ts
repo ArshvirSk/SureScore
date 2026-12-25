@@ -10,3 +10,4 @@ export * from "./pipeline";
 export * from "./progress";
 export * from "./customProfile";
 export * from "./mlInference";
+export * from "./explain";

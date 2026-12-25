@@ -11,7 +11,11 @@ import {
 } from "lucide-react";
 
 import { UtilisationBar } from "@/components/UtilisationBar";
-import { ENGINE_CONFIG, evaluatePlan } from "@/lib/engine";
+import {
+  ENGINE_CONFIG,
+  computeSimulatorThresholds,
+  evaluatePlan,
+} from "@/lib/engine";
 import { formatINR, formatScore } from "@/lib/format";
 import { useSureScore } from "@/lib/store/SureScoreProvider";
 
@@ -51,6 +55,17 @@ export default function SimulatorPage() {
   const paymentRejection = simulated.rejected.find((r) => r.action.id === "pay-card-a");
   const projectedUtil = simulated.projectedSignals?.utilisationPct ?? evaluation.signals.utilisationPct;
   const projectedBalance = Math.max(0, maxBalance - effectivePayment);
+
+  const thresholds = useMemo(
+    () =>
+      computeSimulatorThresholds(
+        state.snapshot,
+        state.completedActionIds,
+        effectivePayment,
+        ENGINE_CONFIG
+      ),
+    [state.snapshot, state.completedActionIds, effectivePayment]
+  );
 
   const presets = [
     { label: "₹1,000", value: 1000 },
@@ -283,7 +298,7 @@ export default function SimulatorPage() {
         aria-labelledby="sim-ranking-heading"
         className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
           <h2
             id="sim-ranking-heading"
             className="text-base font-semibold text-slate-900"
@@ -293,6 +308,22 @@ export default function SimulatorPage() {
           <span className="text-xs text-slate-500">
             Updates automatically as you drag the slider
           </span>
+        </div>
+
+        {/* Plain-language threshold explanation */}
+        <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 text-xs text-slate-700">
+          <p className="font-semibold text-slate-900">Why the order changes</p>
+          <p className="mt-1">{thresholds.plainSummary}</p>
+          {thresholds.cardBalance > 0 && (
+            <p className="mt-1 text-[11px] text-slate-600 tabular-nums">
+              ML shadow estimate cutoff: available when simulated payment is at least{" "}
+              <strong>{formatINR(thresholds.halfBalanceForMl)}</strong> (half your{" "}
+              {formatINR(thresholds.cardBalance)} balance).{" "}
+              {effectivePayment >= thresholds.halfBalanceForMl
+                ? "Current slider value qualifies."
+                : "Current slider value is below half, so ML shadow estimate turns off."}
+            </p>
+          )}
         </div>
 
         {simulated.ranked.length > 0 ? (

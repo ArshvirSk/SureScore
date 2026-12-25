@@ -210,6 +210,7 @@ export default function ActionPlanPage() {
               <ActionCard
                 key={`${estimationMode}-${action.id}`}
                 action={action}
+                nextAction={ranked[index + 1]}
                 isTopAction={index === 0}
                 defaultExpanded={
                   index === 0 || (estimationMode === "ml" && Boolean(action.formula.mlExplanation))

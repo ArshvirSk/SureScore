@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
   Calculator,
   CalendarDays,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Flame,
   Info,
   SearchCheck,
@@ -24,6 +26,7 @@ import {
   ENGINE_CONFIG,
   buildProgressSummary,
   createSeedSnapshot,
+  explainRankComparison,
 } from "@/lib/engine";
 import { formatINR, formatScore } from "@/lib/format";
 import { useSureScore } from "@/lib/store/SureScoreProvider";
@@ -42,7 +45,17 @@ export default function DashboardPage() {
   } = useSureScore();
   const { signals, ranked } = evaluation;
   const topAction = ranked[0];
+  const secondAction = ranked[1];
   const cardA = state.snapshot.cards[0];
+  const [whyTopOpen, setWhyTopOpen] = useState(false);
+
+  const topComparison = useMemo(
+    () =>
+      topAction && secondAction
+        ? explainRankComparison(topAction, secondAction)
+        : null,
+    [topAction, secondAction]
+  );
 
   const baselineSnapshot = useMemo(() => {
     if (isCustomProfile && state.customBaselineSnapshot) {
@@ -150,6 +163,28 @@ export default function DashboardPage() {
               <p className="max-w-2xl text-sm leading-relaxed text-slate-700">
                 {topAction.summary}
               </p>
+
+              {/* Inline rationale + expandable Why #1? drawer */}
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setWhyTopOpen((open) => !open)}
+                  aria-expanded={whyTopOpen}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-white/80 px-2.5 py-1 text-xs font-semibold text-teal-900 ring-1 ring-inset ring-teal-200 transition hover:bg-white"
+                >
+                  <span>Why #1?</span>
+                  {topComparison && (
+                    <span className="hidden font-normal text-slate-600 sm:inline">
+                      {topComparison.headline}
+                    </span>
+                  )}
+                  {whyTopOpen ? (
+                    <ChevronUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
 
             <div className="flex flex-col gap-2.5 sm:flex-row lg:shrink-0">
@@ -170,6 +205,42 @@ export default function DashboardPage() {
               </Link>
             </div>
           </div>
+
+          {whyTopOpen && (
+            <div className="mt-4 space-y-2.5 border-t border-teal-200/70 pt-4 text-xs text-slate-700">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold text-slate-900">
+                  Formula: priority = points × P(success) × urgency ÷ effort
+                </p>
+                <span className="rounded-lg bg-white px-2.5 py-1 font-mono font-semibold text-teal-900 ring-1 ring-teal-200">
+                  {topAction.formula.expression}
+                </span>
+              </div>
+              {topComparison && (
+                <div className="flex flex-wrap gap-1.5">
+                  {topComparison.bullets.map((b) => (
+                    <span
+                      key={b}
+                      className="rounded-md bg-white px-2.5 py-1 text-[11px] font-medium text-teal-900 ring-1 ring-teal-200/70"
+                    >
+                      {b}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <p className="text-slate-600">
+                <strong className="font-medium text-slate-800">
+                  If you mark this done:
+                </strong>{" "}
+                adds <strong className="tabular-nums">+{topAction.appliedScoreDelta} pts</strong>{" "}
+                (1-to-1 with its {topAction.formula.points} points, capped at 900).{" "}
+                <Link href="/plan" className="font-semibold text-teal-700 hover:underline">
+                  View full math &amp; ML shadow estimate on Action Plan
+                </Link>
+                .
+              </p>
+            </div>
+          )}
         </section>
       ) : (
         <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 sm:p-6">
@@ -315,6 +386,30 @@ export default function DashboardPage() {
                 1-to-1 to both the score estimate and the dashed projection (capped at
                 900). Not an official bureau score.
               </p>
+
+              {/* Transparent score breakdown chip strip */}
+              {hasProjection && (
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-sky-200/80 bg-sky-50/50 px-3 py-2 text-[11px] tabular-nums">
+                  <span className="rounded-md bg-white px-2 py-0.5 font-semibold text-slate-800 ring-1 ring-slate-200">
+                    {progress.baselineScore} baseline
+                  </span>
+                  {[...progress.timeline].reverse().map((item) => (
+                    <span
+                      key={item.id}
+                      className="inline-flex items-center gap-1 text-sky-900"
+                    >
+                      <span className="text-slate-400">+</span>
+                      <span className="rounded-md bg-white px-2 py-0.5 font-medium ring-1 ring-sky-200">
+                        {item.pointsAdded} {item.title.split(" ").slice(0, 2).join(" ")}
+                      </span>
+                    </span>
+                  ))}
+                  <span className="text-slate-400">=</span>
+                  <span className="rounded-md bg-sky-700 px-2 py-0.5 font-bold text-white">
+                    {progress.projectedScore}
+                  </span>
+                </div>
+              )}
             </>
           ) : (
             <div className="flex h-full flex-col justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center">

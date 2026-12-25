@@ -72,6 +72,7 @@ Every module under `lib/engine/` is framework-agnostic (zero React, DOM, or `win
 | `actions.ts` | Generates candidate actions: `pay-card-a`, `pay-full-card-a` (when `balance > ₹4,000` or `balance > availableCash`), `setup-autopay`, and `dispute-duplicate` (when an active duplicate tradeline exists). |
 | `guardrails.ts` | Enforces deterministic safety/eligibility filtering before ranking (see rules below). |
 | `mlInference.ts` | Executes exported Logistic Regression inference (`mlModel.json`), computes per-feature log-odds contributions, and applies explicit rule-based fallbacks. |
+| `explain.ts` | Pure explainability helpers: pairwise ranking comparison (`explainRankComparison`), sequential percentage-point probability waterfall (`computeProbabilityWaterfall`), and live simulator flip thresholds (`computeSimulatorThresholds`). |
 | `ranker.ts` | Scores eligible actions via `priority = points × P(success) × urgency ÷ effort`, attaches full `FormulaBreakdown`, and sorts deterministically. Also powers live what-if simulation (`evaluatePlan` with `simulatedCardAPayment` / `simulatedAvailableCash`). |
 | `applyAction.ts` | Pure, strictly **idempotent** state reducer (`applyActionCompletion`). Re-applying an already-completed `ActionId` returns the exact input reference (`state === nextState`) with zero mutation or duplicate log entry. |
 | `pipeline.ts` | Derives the 6-stage `ModelFlowSnapshot` (`Connect → Diagnose → Guardrails → Prioritize → Act → Learn`) directly from live `AppState` and `EngineResult` for `/how-it-works`. |
@@ -267,7 +268,8 @@ All tests run via Vitest (`vitest.config.ts`, Node environment, `@` path alias):
 | `lib/engine/progress.test.ts` | 4 | Zero-progress baseline, immutable `612` baseline + separate dashed projection, strict `900` cap, dispute counted as *filed (not resolved)*, and log deduplication. |
 | `lib/engine/edgeCases.test.ts` | 4 | Zero card limit (no `NaN`/`Infinity`), over-limit balance (`125%` utilisation), zero available cash (no payments suggested, autopay retained), and custom-profile validation with zero invented data. |
 | `lib/engine/mlInference.test.ts` | 7 | Python↔TS parity within `1e-10` on all 6 vectors, default `rules` mode, shadow-only ML never changing ranking, live past-payment sensitivity (`5%`–`100%`), unified 1-to-1 points-to-score rule (`612 → 636 → 648 → 678`), `< 50%` balance fallback, missing-history fallback, and `estimationMode`/`modelVersion` logging. |
-| **Total** | **27** | **All passing** |
+| `lib/engine/explain.test.ts` | 3 | Pairwise `#1 vs #2` / `#2 vs #3` explanations, exact sequential probability waterfall matching `scikit-learn`, and simulator flip thresholds (`₹3,000` Autopay, `₹1,300` Dispute, `₹3,600` ML cutoff). |
+| **Total** | **30** | **All passing** |
 
 ---
 
@@ -322,7 +324,7 @@ npm install
 npm run dev                  # http://localhost:3000
 
 # 2. Verify tests, types, and production build
-npm test                     # 27 Vitest unit & parity tests
+npm test                     # 30 Vitest unit & parity tests
 npx tsc --noEmit
 npm run build                # Stop `npm run dev` first so .next/ stays clean
 
