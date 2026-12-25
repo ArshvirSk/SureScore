@@ -1,4 +1,4 @@
-# SureScore
+![SureScore — Explainable Credit Action Planner](docs/banner.jpg)
 
 A deterministic, explainable credit-coaching MVP that turns raw credit signals into a ranked, cash-safe action plan — with zero black-box scoring.
 

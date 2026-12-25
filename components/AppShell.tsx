@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Activity,
   CheckCircle2,
   ClipboardList,
   LayoutDashboard,
@@ -49,14 +48,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <Link
               href="/"
-              className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2"
+              aria-label="SureScore home"
+              className="flex items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2"
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
-                <Activity className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <span className="text-[16px] font-bold tracking-tight text-slate-900">
-                SureScore
-              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo.png"
+                alt="SureScore"
+                className="h-8 w-auto sm:h-9"
+              />
             </Link>
 
             <nav aria-label="Landing navigation" className="flex shrink-0 items-center gap-1.5 sm:gap-3">
@@ -91,14 +91,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-4 lg:gap-5">
             <Link
               href="/"
-              className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="flex items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2"
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
-                <Activity className="h-5 w-5" aria-hidden="true" />
-              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo-mark.png"
+                alt=""
+                aria-hidden="true"
+                className="h-9 w-9 shrink-0 rounded-lg bg-white p-0.5 shadow-xs ring-1 ring-slate-200/80"
+              />
               <div className="leading-tight">
-                <span className="block text-[15px] font-bold tracking-tight text-slate-900">
-                  SureScore
+                <span className="block text-[15px] font-bold tracking-tight text-[#081B33]">
+                  Sure<span className="text-[#00A870]">Score</span>
                 </span>
                 <span className="block text-[11px] font-medium text-slate-500">
                   Engine v{ENGINE_CONFIG.version}
