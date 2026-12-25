@@ -83,3 +83,61 @@ input[type="range"].sure-slider:focus-visible {
     display: none !important;
   }
 }
+
+@keyframes sure-progress-pop {
+  0% {
+    box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.35);
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    box-shadow: 0 0 0 6px rgba(15, 118, 110, 0.12);
+    transform: translateY(-1px) scale(1.005);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(15, 118, 110, 0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-sure-pop {
+  animation: sure-progress-pop 650ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sure-pop {
+    animation: none;
+  }
+}
+
+@keyframes sure-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-sure-fade-up {
+  animation: sure-fade-up 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-sure-delay-1 {
+  animation-delay: 80ms;
+}
+
+.animate-sure-delay-2 {
+  animation-delay: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sure-fade-up,
+  .animate-sure-delay-1,
+  .animate-sure-delay-2 {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

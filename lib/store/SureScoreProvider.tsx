@@ -48,6 +48,8 @@ interface SureScoreContextValue {
   dismissToast: () => void;
   isConsentOpen: boolean;
   setConsentOpen: (open: boolean) => void;
+  lastCompletedPulse: number;
+  lastCompletedActionId: ActionId | null;
   markActionDone: (actionId: ActionId, paymentAmountOverride?: number) => void;
   resetDemo: () => void;
   grantAAConsent: (fipNames: string[]) => void;
@@ -61,6 +63,8 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isConsentOpen, setConsentOpen] = useState(false);
+  const [lastCompletedPulse, setLastCompletedPulse] = useState(0);
+  const [lastCompletedActionId, setLastCompletedActionId] = useState<ActionId | null>(null);
 
   // Hydrate persisted state from localStorage on client mount
   useEffect(() => {
@@ -125,6 +129,8 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
         if (loggedAction) {
           setToastMessage(`${loggedAction.title}. Plan re-ranked.`);
         }
+        setLastCompletedPulse((n) => n + 1);
+        setLastCompletedActionId(actionId);
         return next;
       });
     },
@@ -152,6 +158,8 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore
     }
+    setLastCompletedPulse(0);
+    setLastCompletedActionId(null);
     setToastMessage("Demo reset to seeded profile (72% utilisation, 612 illustrative).");
   }, []);
 
@@ -218,6 +226,8 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
       dismissToast,
       isConsentOpen,
       setConsentOpen,
+      lastCompletedPulse,
+      lastCompletedActionId,
       markActionDone,
       resetDemo,
       grantAAConsent,
@@ -230,6 +240,8 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
       toastMessage,
       dismissToast,
       isConsentOpen,
+      lastCompletedPulse,
+      lastCompletedActionId,
       markActionDone,
       resetDemo,
       grantAAConsent,
