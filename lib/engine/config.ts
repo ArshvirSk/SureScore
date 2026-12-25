@@ -2,8 +2,11 @@ import { EngineConfig } from "./types";
 
 /**
  * Single source of truth for all heuristic assumptions used by the SureScore engine.
- * No ML models are used. Every recommendation and decision-log entry records `version`.
+ * Every recommendation and decision-log entry records `version`.
  */
+export const POINTS_TO_SCORE_RULE =
+  "One rule everywhere: marking an action done adds its modelled points 1-to-1 to both the illustrative score estimate and the dashed projection (capped at 900). P(success) only ranks actions — it is not multiplied into the completed score change.";
+
 export const ENGINE_CONFIG: EngineConfig = {
   version: "1.0.0",
   updatedAt: "2026-12-25",
@@ -23,8 +26,8 @@ export const ENGINE_CONFIG: EngineConfig = {
     probabilityOfSuccess: 0.8,
     urgency: 1.0,
     effort: 2,
-    // Illustrative score delta when action is completed (~75% of modelled max points)
-    appliedScoreFactor: 0.75,
+    // Unified 1-to-1 points-to-score rule (matches ranking explanation & projection)
+    appliedScoreFactor: 1.0,
     assumptionsNote:
       "Assumes 6 illustrative points per ₹1,000 repaid (capped at 36), 80% chance the issuer reports lower balance within the next cycle, urgent due to 5 January billing date, and moderate effort to transfer funds.",
   },
@@ -32,9 +35,9 @@ export const ENGINE_CONFIG: EngineConfig = {
     probabilityOfSuccess: 0.85,
     urgency: 1.0,
     effort: 3,
-    appliedScoreFactor: 0.75,
+    appliedScoreFactor: 1.0,
     assumptionsNote:
-      "Full payoff maximizes utilisation drop but is checked against available cash so users never compromise essential liquidity.",
+      "Full payoff maximizes utilisation drop but is checked against available cash so you never overpay beyond what you enter.",
   },
   setupAutopay: {
     // 12 × 0.9 × 1.0 ÷ 1.5 = 7.2
@@ -42,7 +45,7 @@ export const ENGINE_CONFIG: EngineConfig = {
     probabilityOfSuccess: 0.9,
     urgency: 1.0,
     effort: 1.5,
-    appliedScoreDelta: 9,
+    appliedScoreDelta: 12,
     assumptionsNote:
       "Assumes 12 illustrative points for protecting payment history streak, 90% success probability via e-mandate, urgent ahead of the 5 January due date, and low setup effort.",
   },
@@ -52,7 +55,7 @@ export const ENGINE_CONFIG: EngineConfig = {
     probabilityOfSuccess: 0.5,
     urgency: 0.8,
     effort: 4,
-    appliedScoreDelta: 15,
+    appliedScoreDelta: 30,
     assumptionsNote:
       "Assumes 30 illustrative points if the duplicate tradeline is removed, 50% dispute success within the first pass, moderate urgency, and higher paperwork effort.",
   },

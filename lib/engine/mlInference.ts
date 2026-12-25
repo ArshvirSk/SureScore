@@ -2,6 +2,7 @@ import mlModelJson from "./mlModel.json";
 import {
   MLFeatureContribution,
   MLPredictionExplanation,
+  MLSensitivityPoint,
   UserSnapshot,
 } from "./types";
 
@@ -63,6 +64,9 @@ export const ML_MODEL: MLModelArtifact = mlModelJson as MLModelArtifact;
 
 export const ML_PROXY_NOTICE =
   "Trained on Taiwan card data from 2005 as a proxy. Not validated for Indian users or for response to recommendations.";
+
+export const ML_SHADOW_REASON =
+  "Shadow estimate only — does not change the ranking because autopay and dispute have no data-based probability.";
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -243,8 +247,44 @@ export function extractPaymentFeatures(snapshot: UserSnapshot): {
 }
 
 /**
+ * Computes P(paying at least half) across representative previous-payment ratios,
+ * holding utilisation and recent late months fixed. Runs the real model coefficients live.
+ */
+export function computePastPaymentSensitivity(
+  features: {
+    utilisation: number;
+    recent_late_months: number;
+    prev_pay_to_bill_ratio: number;
+  },
+  model: MLModelArtifact = ML_MODEL
+): MLSensitivityPoint[] {
+  const presets = [
+    { ratio: 0.05, label: "5% (min-only)" },
+    { ratio: 0.25, label: "25%" },
+    { ratio: 0.5, label: "50%" },
+    { ratio: 1.0, label: "100% (full)" },
+  ];
+
+  return presets.map((p) => {
+    const pred = predictPaymentProbability(
+      {
+        ...features,
+        prev_pay_to_bill_ratio: p.ratio,
+      },
+      model
+    );
+    return {
+      ratio: p.ratio,
+      label: p.label,
+      probability: pred.probability,
+      isCurrent: Math.abs(features.prev_pay_to_bill_ratio - p.ratio) < 0.01,
+    };
+  });
+}
+
+/**
  * Evaluates whether ML inference is eligible for a given payment action and returns
- * either the ML prediction + feature contributions, or an explicit rule-based fallback.
+ * either the shadow ML estimate + contributions + sensitivity, or an explicit fallback.
  */
 export function evaluatePaymentActionML(
   snapshot: UserSnapshot,
@@ -262,15 +302,19 @@ export function evaluatePaymentActionML(
   if (paymentAmount === undefined) {
     return {
       usedMl: false,
+      shadowOnly: true,
+      shadowReason: ML_SHADOW_REASON,
       modelVersion: model.modelVersion,
       probability: ruleProbability,
       intercept: model.coefficients.intercept,
       logit: 0,
       features: zeroFeatures,
       contributions: [],
+      pastPaymentSensitivity: [],
+      pastPaymentAssumptionNote: "",
       fallbackReason: "non_payment_action",
       fallbackMessage:
-        "ML estimate applies only to payment actions. This step stays rule-based.",
+        "ML shadow estimate applies only to payment actions. This step stays rule-based.",
       labelNotice: ML_PROXY_NOTICE,
     };
   }
@@ -280,15 +324,19 @@ export function evaluatePaymentActionML(
   if (!features) {
     return {
       usedMl: false,
+      shadowOnly: true,
+      shadowReason: ML_SHADOW_REASON,
       modelVersion: model.modelVersion,
       probability: ruleProbability,
       intercept: model.coefficients.intercept,
       logit: 0,
       features: zeroFeatures,
       contributions: [],
+      pastPaymentSensitivity: [],
+      pastPaymentAssumptionNote: "",
       fallbackReason: "missing_payment_history",
       fallbackMessage:
-        "No payment history is available for your numbers, so SureScore uses the rule-based estimate.",
+        "No payment history is available for your numbers, so no ML shadow estimate is shown.",
       labelNotice: ML_PROXY_NOTICE,
     };
   }
@@ -297,28 +345,40 @@ export function evaluatePaymentActionML(
   if (cardBalance > 0 && paymentAmount < 0.5 * cardBalance) {
     return {
       usedMl: false,
+      shadowOnly: true,
+      shadowReason: ML_SHADOW_REASON,
       modelVersion: model.modelVersion,
       probability: ruleProbability,
       intercept: model.coefficients.intercept,
       logit: 0,
       features,
       contributions: [],
+      pastPaymentSensitivity: [],
+      pastPaymentAssumptionNote: "",
       fallbackReason: "payment_below_half_balance",
       fallbackMessage:
-        "The ML model estimates paying at least half the bill. Because this payment is below half your balance, SureScore uses the rule-based estimate.",
+        "The ML model estimates paying at least half the bill. Because this payment is below half your balance, no ML shadow estimate is shown.",
       labelNotice: ML_PROXY_NOTICE,
     };
   }
 
   const pred = predictPaymentProbability(features, model);
+  const sensitivity = computePastPaymentSensitivity(features, model);
+  const currentPct = Math.round(features.prev_pay_to_bill_ratio * 100);
+  const trainMeanPct = Math.round(model.preprocessing.scalerMean[2] * 1000) / 10;
+
   return {
     usedMl: true,
+    shadowOnly: true,
+    shadowReason: ML_SHADOW_REASON,
     modelVersion: model.modelVersion,
     probability: pred.probability,
     intercept: pred.intercept,
     logit: pred.logit,
     features,
     contributions: pred.contributions,
+    pastPaymentSensitivity: sensitivity,
+    pastPaymentAssumptionNote: `Assumes ${currentPct}% of the prior bill was paid (seeded demo history). Average in the Taiwan 2005 dataset was ${trainMeanPct}%, so this assumption shifts the estimate strongly.`,
     labelNotice: ML_PROXY_NOTICE,
     outsideTrainingUtilRange: features.utilisation <= 0.3,
   };

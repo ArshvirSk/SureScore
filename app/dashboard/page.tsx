@@ -311,8 +311,9 @@ export default function DashboardPage() {
               />
 
               <p className="mt-2 text-xs text-slate-500">
-                Baseline stays at 612. The dashed line adds points from completed
-                actions separately, capped at 900. Not an official bureau score.
+                Baseline stays at 612. Each completed action adds its modelled points
+                1-to-1 to both the score estimate and the dashed projection (capped at
+                900). Not an official bureau score.
               </p>
             </>
           ) : (

@@ -110,8 +110,18 @@ export interface MLFeatureContribution {
   plainExplanation: string;
 }
 
+export interface MLSensitivityPoint {
+  ratio: number;
+  label: string;
+  probability: number;
+  isCurrent: boolean;
+}
+
 export interface MLPredictionExplanation {
   usedMl: boolean;
+  /** True when ML is shown strictly as a shadow estimate without changing ranking */
+  shadowOnly: boolean;
+  shadowReason: string;
   modelVersion: string;
   probability: number;
   intercept: number;
@@ -122,6 +132,9 @@ export interface MLPredictionExplanation {
     prev_pay_to_bill_ratio: number;
   };
   contributions: MLFeatureContribution[];
+  /** Live sensitivity showing how the estimate shifts at other prior-payment ratios */
+  pastPaymentSensitivity: MLSensitivityPoint[];
+  pastPaymentAssumptionNote: string;
   fallbackReason?: MLFallbackReason;
   fallbackMessage?: string;
   labelNotice: string;

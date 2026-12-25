@@ -41,11 +41,7 @@ export function calculatePriorityBreakdown(
   const rawScore = (points * probabilityOfSuccess * urgency) / effort;
   const priorityScore = roundTo2(rawScore);
 
-  const pDisplay =
-    mlMeta?.mlExplanation?.usedMl
-      ? probabilityOfSuccess.toFixed(2)
-      : formatNum(probabilityOfSuccess);
-  const expression = `${points} × ${pDisplay} × ${formatNum(urgency)} ÷ ${effort} = ${formatNum(priorityScore)}`;
+  const expression = `${points} × ${formatNum(probabilityOfSuccess)} × ${formatNum(urgency)} ÷ ${effort} = ${formatNum(priorityScore)}`;
 
   return {
     expression,
@@ -79,9 +75,9 @@ export function rankActions(
 
   const scored = eligible.map((action) => {
     const ruleProbability = action.inputs.probabilityOfSuccess;
-    let effectiveAction = action;
     let mlExplanation: MLPredictionExplanation | undefined;
 
+    // ML runs strictly as a shadow estimate — never alters priorityScore or ranking order.
     if (estimationMode === "ml" && context?.snapshot) {
       if (action.id === "pay-card-a" || action.id === "pay-full-card-a") {
         const card =
@@ -94,28 +90,17 @@ export function rankActions(
           ruleProbability,
           ML_MODEL
         );
-        if (mlExplanation.usedMl) {
-          // Round probability to 4 decimals for clean display while matching model output
-          const mlProb = Math.round(mlExplanation.probability * 10000) / 10000;
-          effectiveAction = {
-            ...action,
-            inputs: {
-              ...action.inputs,
-              probabilityOfSuccess: mlProb,
-            },
-          };
-        }
       }
     }
 
-    const formula = calculatePriorityBreakdown(effectiveAction, config, {
+    const formula = calculatePriorityBreakdown(action, config, {
       estimationMode,
       modelVersion: estimationMode === "ml" ? ML_MODEL.modelVersion : undefined,
       ruleProbabilityOfSuccess: ruleProbability,
       mlExplanation,
     });
     return {
-      ...effectiveAction,
+      ...action,
       rank: 0,
       priorityScore: formula.priorityScore,
       formula,

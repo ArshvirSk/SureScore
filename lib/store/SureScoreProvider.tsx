@@ -170,11 +170,14 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
         actionId: top?.id,
         title:
           mode === "ml"
-            ? `Switched to ML P(success) mode${top ? ` — #1: ${top.title}` : ""}`
-            : `Switched to Rules mode${top ? ` — #1: ${top.title}` : ""}`,
-        detail: top
-          ? `Top priority score is now ${top.priorityScore} (${top.formula.expression}).`
-          : "No eligible actions left to rank.",
+            ? `Enabled ML shadow estimate (ranking unchanged)${top ? ` — #1: ${top.title}` : ""}`
+            : `Switched to Rules view${top ? ` — #1: ${top.title}` : ""}`,
+        detail:
+          mode === "ml"
+            ? "Shown alongside the payment step only; autopay and dispute have no data-based probability."
+            : top
+              ? `Top priority score is ${top.priorityScore} (${top.formula.expression}).`
+              : "No eligible actions left to rank.",
         priorityScore: top?.priorityScore,
         formula: top?.formula,
       };

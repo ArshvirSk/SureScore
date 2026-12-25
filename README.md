@@ -14,7 +14,7 @@ A deterministic, explainable credit-coaching MVP that turns credit card signals 
 | --- | --- |
 | ![SureScore Landing Page](docs/screenshots/landing.png) | ![SureScore Dashboard](docs/screenshots/dashboard.png) |
 
-| Action Plan (`/plan` — ML mode) | How It Works (`/how-it-works`) | What-if Simulator (`/simulator`) |
+| Action Plan (`/plan` — ML shadow estimate) | How It Works (`/how-it-works`) | What-if Simulator (`/simulator`) |
 | --- | --- | --- |
 | ![SureScore Action Plan](docs/screenshots/action-plan.png) | ![SureScore How It Works](docs/screenshots/how-it-works.png) | ![SureScore What-if Simulator](docs/screenshots/simulator.png) |
 
@@ -100,28 +100,27 @@ For Card A repayments, `points = min(36, round1((amount / 1000) × 6))`.
 
 | Action ID | Title | Points | Rule P(success) | Urgency | Effort | Priority | Applied Score Delta |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `pay-card-a` | Pay ₹4,000 on Card A | 24 | 0.8 | 1.0 | 2 | **9.6** | `round(24 × 0.75) = +18` |
-| `setup-autopay` | Set up autopay on Card A | 12 | 0.9 | 1.0 | 1.5 | **7.2** | `+9` |
-| `dispute-duplicate` | Dispute duplicate tradeline | 30 | 0.5 | 0.8 | 4 | **3.0** | `+15` (counted as *filed*, not resolved) |
+| `pay-card-a` | Pay ₹4,000 on Card A | 24 | 0.8 | 1.0 | 2 | **9.6** | **`+24`** (1-to-1 with points) |
+| `setup-autopay` | Set up autopay on Card A | 12 | 0.9 | 1.0 | 1.5 | **7.2** | **`+12`** (1-to-1 with points) |
+| `dispute-duplicate` | Dispute duplicate tradeline | 30 | 0.5 | 0.8 | 4 | **3.0** | **`+30`** (1-to-1 with points; counted as *filed*) |
 | `pay-full-card-a` | Pay full ₹7,200 on Card A | 36 | 0.85 | 1.0 | 3 | *Blocked* | Rejected by `exceeds_available_cash` (`₹7,200 > ₹5,500`) |
 
-### Progress Projection Math (`progress.ts`)
+### Unified Points-to-Score Rule (`config.ts`, `applyAction.ts`, `progress.ts`)
 
-- The seeded baseline curve (`Jul: 584` → `Dec: 612`) is **never mutated** inside `ProgressSummary.chartData`.
-- Each unique `action_done` decision log entry appends a separate dashed series point (`Proj 1`, `Proj 2`, …) accumulating `formula.points`, strictly capped at `config.scoreBounds.max` (`900`):
+One rule is used everywhere — ranking explanation, completed score delta, and the dashed projection line:
 
-  ```text
-  projected_t = min(900, 612 + Σ_{i=1..t} points_i)
-  ```
+```text
+modeledScoreChange = action.points     (1-to-1; appliedScoreFactor = 1.0)
+projected_t        = min(900, 612 + Σ_{i=1..t} points_i)
+```
 
-- Duplicate `action_done` entries for the same `actionId` are deduplicated before summation.
-- For custom user profiles (`scoreTrend.length === 0`), `chartData` is `[]` and no baseline or projection is invented.
+`P(success)` is used **only** to rank actions by likelihood — it is never multiplied into the completed score change. Completing all three seeded actions produces `612 → 636 → 648 → 678` consistently in both `snapshot.scoreTrend` and `ProgressSummary.chartData`. Duplicate `action_done` entries for the same `actionId` are deduplicated before summation, and custom user profiles (`scoreTrend.length === 0`) invent neither a baseline nor a projection.
 
 ---
 
-## Optional ML Pipeline (`ml/` → `lib/engine/mlInference.ts`)
+## Optional ML Shadow Estimate (`ml/` → `lib/engine/mlInference.ts`)
 
-Rule-based mode is the **default**. Users can toggle **Rules / ML** on `/plan` to replace `P(success)` **only on payment actions** with a real Logistic Regression model trained offline on public credit card data.
+Rule-based mode is the **default**. Toggling **ML** on `/plan` displays **`P(paying at least half)`** and its per-feature contributions **strictly as a shadow estimate** on the payment action. **It never changes the ranking** because autopay and dispute have no data-based probability — mixing an empirical payment probability with heuristic guesses for other actions would distort comparisons.
 
 ### Dataset & Citation
 
@@ -186,16 +185,20 @@ Each term `c_i = w_i · ((clip(x_i) - μ_i) / σ_i)` is surfaced directly in the
 
 ![Calibration curve](ml/calibration.png)
 
-### Seeded Demo Ranking Flip (Rules vs ML)
+### Seeded Demo Shadow Estimate & Past-Payment Sensitivity
 
 For the seeded demo user (`utilisation = 0.72`, `recent_late_months = 0`, `prev_pay_to_bill_ratio = 1.0`):
 
-- Feature contributions: `utilisation` (`-0.00`), `recent_late_months` (`+0.37`), `prev_pay_to_bill_ratio` (`+1.96`) → `logit = -1.3079` → **`P(success) = 0.2128` (`21.3%`)**.
+- Ranking stays **unchanged**: `Pay ₹4,000` (`#1`, `9.6`) → `Set up autopay` (`#2`, `7.2`) → `Dispute duplicate` (`#3`, `3.0`).
+- Shadow estimate contributions: `utilisation` (`-0.00`), `recent_late_months` (`+0.37`), `prev_pay_to_bill_ratio` (`+1.96`) → `logit = -1.3079` → **`P(paying at least half) = 21.3%` (`0.2128`)**.
+- Because the dataset mean for `prev_pay_to_bill_ratio` is **`9.4%`** while the demo profile assumes **`100%`**, `computePastPaymentSensitivity()` displays the live model prediction at other values right beside the estimate:
 
-| Mode | `Pay ₹4,000` priority | `Set up autopay` priority | `Dispute duplicate` priority | Rank order |
-| --- | ---: | ---: | ---: | --- |
-| **Rules** (default) | `24 × 0.8 × 1.0 ÷ 2 = 9.6` | `7.2` | `3.0` | Pay → Autopay → Dispute |
-| **ML** (`ml-logreg-1.0.0`) | `24 × 0.2128 × 1.0 ÷ 2 = 2.55` | `7.2` | `3.0` | **Autopay → Dispute → Pay** |
+| Previous bill paid (`prev_pay_to_bill_ratio`) | Shadow `P(paying at least half)` |
+| --- | ---: |
+| `5% (min-only)` | **`3.4%`** (`3.35%`) |
+| `25%` | **`5.1%`** (`5.07%`) |
+| `50%` | **`8.4%`** (`8.40%`) |
+| `100% (full — current demo assumption)` | **`21.3%`** (`21.28%`) |
 
 ### Fallback Rules Matrix (`evaluatePaymentActionML`)
 
@@ -233,7 +236,7 @@ interface AppState {
 ```
 
 - Every `DecisionLogEntry` records `id`, `type` (`recommendation | action_done | aa_consent_granted | aa_consent_revoked | demo_reset`), ISO `timestamp`, `configVersion`, `estimationMode`, `modelVersion` (when in ML mode), `formula`, and `beforeSignals` / `afterSignals`.
-- Initial SSR state stamps logs with `snapshot.lastSyncedAt` (deterministic string) rather than `new Date().toISOString()` to avoid timestamp hydration drift on mount.
+- Initial SSR state stamps logs with `snapshot.lastSyncedAt` (fixed string) and `formatTimestamp()` in `lib/format.ts` pins `timeZone: "Asia/Kolkata"` so server (UTC) and client (IST) render identically with zero React hydration warnings.
 - `Reset demo` restores the exact seeded state, clears `localStorage`, resets `estimationMode` to `"rules"`, and logs a `demo_reset` event.
 
 ---
@@ -263,8 +266,8 @@ All tests run via Vitest (`vitest.config.ts`, Node environment, `@` path alias):
 | `lib/engine/pipeline.test.ts` | 3 | `buildModelFlow()` accuracy on seeded state, live updates after completion, and empty `Act` state after all actions complete. |
 | `lib/engine/progress.test.ts` | 4 | Zero-progress baseline, immutable `612` baseline + separate dashed projection, strict `900` cap, dispute counted as *filed (not resolved)*, and log deduplication. |
 | `lib/engine/edgeCases.test.ts` | 4 | Zero card limit (no `NaN`/`Infinity`), over-limit balance (`125%` utilisation), zero available cash (no payments suggested, autopay retained), and custom-profile validation with zero invented data. |
-| `lib/engine/mlInference.test.ts` | 6 | Python↔TS parity within `1e-10` on all 6 vectors, default `rules` mode, ML ranking flip (`Autopay > Dispute > Pay`), autopay/dispute staying rule-based, `< 50%` balance fallback, missing-history fallback, and `estimationMode`/`modelVersion` logging. |
-| **Total** | **26** | **All passing** |
+| `lib/engine/mlInference.test.ts` | 7 | Python↔TS parity within `1e-10` on all 6 vectors, default `rules` mode, shadow-only ML never changing ranking, live past-payment sensitivity (`5%`–`100%`), unified 1-to-1 points-to-score rule (`612 → 636 → 648 → 678`), `< 50%` balance fallback, missing-history fallback, and `estimationMode`/`modelVersion` logging. |
+| **Total** | **27** | **All passing** |
 
 ---
 
@@ -319,7 +322,7 @@ npm install
 npm run dev                  # http://localhost:3000
 
 # 2. Verify tests, types, and production build
-npm test                     # 26 Vitest unit & parity tests
+npm test                     # 27 Vitest unit & parity tests
 npx tsc --noEmit
 npm run build                # Stop `npm run dev` first so .next/ stays clean
 
@@ -341,4 +344,3 @@ python ml/train.py           # Regenerates model.json, mlModel.json, calibration
 - **Rule-based assumptions:** `points`, `urgency`, `effort`, and default rule `P(success)` are fixed assumptions in `lib/engine/config.ts`.
 - **Mock data & simulated Account Aggregator:** Seeded balances, payment history, enquiries, duplicate tradeline, `612` baseline trend, and AA consent screens are mocked client-side in `localStorage`.
 - **Not a CIBIL score:** All score figures and dashed projections are **illustrative estimates, not an official CIBIL score or a lending decision**. The 30% utilisation target is a product design choice, not a CIBIL rule.
-- **Minor timezone hydration warning on `/log` (live Vercel):** `formatTimestamp()` in `lib/format.ts` formats ISO timestamps using `toLocaleString("en-IN", ...)` without pinning `timeZone`, which can trigger React hydration warning `#418` when a UTC server renders a timestamp viewed in a non-UTC browser (functional behavior is unaffected).

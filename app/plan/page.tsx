@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 import { ActionCard } from "@/components/ActionCard";
-import { ML_MODEL, ML_PROXY_NOTICE } from "@/lib/engine";
+import { ML_MODEL, ML_PROXY_NOTICE, ML_SHADOW_REASON } from "@/lib/engine";
 import { formatINR } from "@/lib/format";
 import { useSureScore } from "@/lib/store/SureScoreProvider";
 
@@ -19,7 +19,6 @@ export default function ActionPlanPage() {
   const {
     state,
     evaluation,
-    rulesEvaluation,
     estimationMode,
     setEstimationMode,
     isCustomProfile,
@@ -28,12 +27,6 @@ export default function ActionPlanPage() {
   } = useSureScore();
   const { ranked, rejected } = evaluation;
 
-  const ruleRankById = new Map(
-    rulesEvaluation.ranked.map((action) => [action.id, action.rank])
-  );
-  const rankingChangedInMl =
-    estimationMode === "ml" &&
-    ranked.some((action) => ruleRankById.get(action.id) !== action.rank);
   const paymentMlInfo = ranked.find(
     (a) => a.id === "pay-card-a" || a.id === "pay-full-card-a"
   )?.formula.mlExplanation;
@@ -98,12 +91,12 @@ export default function ActionPlanPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-semibold text-slate-900">
-              How should we estimate payment likelihood, P(success)?
+              Show ML shadow estimate for the payment step?
             </p>
             <p className="mt-0.5 text-xs text-slate-600">
               {estimationMode === "rules"
-                ? "Rules mode is the default. Fixed estimates keep rankings steady and easy to follow."
-                : `ML mode updates only the payment step using Logistic Regression (${ML_MODEL.modelVersion}). Autopay and dispute stay rule-based.`}
+                ? "Rules mode is the default. Toggle ML to view a shadow estimate of paying at least half without changing the ranking."
+                : `${ML_SHADOW_REASON} (${ML_MODEL.modelVersion})`}
             </p>
           </div>
 
@@ -154,16 +147,9 @@ export default function ActionPlanPage() {
               </div>
             </div>
 
-            {rankingChangedInMl && (
-              <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 font-medium text-amber-950">
-                Ranking changed compared to Rules mode because the historical model
-                estimates a lower likelihood of paying at least half the balance.
-              </p>
-            )}
-
             {paymentMlInfo && !paymentMlInfo.usedMl && paymentMlInfo.fallbackMessage && (
               <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-amber-950">
-                <strong>Fell back to rules:</strong> {paymentMlInfo.fallbackMessage}
+                <strong>No shadow estimate:</strong> {paymentMlInfo.fallbackMessage}
               </p>
             )}
           </div>
@@ -227,9 +213,6 @@ export default function ActionPlanPage() {
                 isTopAction={index === 0}
                 defaultExpanded={
                   index === 0 || (estimationMode === "ml" && Boolean(action.formula.mlExplanation))
-                }
-                baselineRuleRank={
-                  estimationMode === "ml" ? ruleRankById.get(action.id) : undefined
                 }
                 onMarkDone={(a) => markActionDone(a.id)}
               />

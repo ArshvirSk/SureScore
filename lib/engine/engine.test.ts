@@ -199,7 +199,7 @@ describe("SureScore engine — completion & idempotency", () => {
 
     const newSignals = computeSignals(afterPay.snapshot);
     expect(newSignals.utilisationPct).toBe(32);
-    expect(newSignals.currentScoreEstimate).toBe(630); // 612 + 18 (round(24 * 0.75))
+    expect(newSignals.currentScoreEstimate).toBe(636); // 612 + 24 (unified 1-to-1 points-to-score rule)
 
     // Decision log recorded the completion with timestamp & config version
     const newestLog = afterPay.decisionLog[0];

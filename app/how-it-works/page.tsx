@@ -25,6 +25,8 @@ import {
   FlowStepId,
   ML_MODEL,
   ML_PROXY_NOTICE,
+  ML_SHADOW_REASON,
+  POINTS_TO_SCORE_RULE,
   buildModelFlow,
 } from "@/lib/engine";
 import { formatINR, formatScore, formatTimestamp } from "@/lib/format";
@@ -580,13 +582,15 @@ export default function HowItWorksPage() {
               <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">
                 lib/engine/config.ts
               </code>
-              . Optional <strong>ML mode</strong> on Action Plan estimates{" "}
-              <strong>P(success)</strong> for the payment action using Logistic
-              Regression (
+              . Optional <strong>ML shadow estimate</strong> on Action Plan shows{" "}
+              <strong>P(paying at least half)</strong> using Logistic Regression (
               <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px] text-slate-800">
                 {ML_MODEL.modelVersion}
               </code>
-              ), running purely in TypeScript with zero server calls.
+              ) in TypeScript without changing ranking.
+            </p>
+            <p className="mt-2 text-xs leading-relaxed text-slate-500">
+              {POINTS_TO_SCORE_RULE}
             </p>
           </div>
 
@@ -611,9 +615,10 @@ export default function HowItWorksPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-bold text-slate-900">
-                Optional ML estimate of P(success) — {ML_MODEL.modelVersion}
+                ML shadow estimate — {ML_MODEL.modelVersion}
               </h3>
               <p className="mt-0.5 text-xs text-slate-600">{ML_PROXY_NOTICE}</p>
+              <p className="mt-1 text-xs font-medium text-sky-900">{ML_SHADOW_REASON}</p>
             </div>
             <span className="rounded-full bg-sky-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-sky-900 ring-1 ring-inset ring-sky-200">
               UCI #350 · CC BY 4.0
@@ -675,9 +680,15 @@ export default function HowItWorksPage() {
             Trained on {ML_MODEL.metrics.trainRows.toLocaleString("en-US")} train /{" "}
             {ML_MODEL.metrics.testRows.toLocaleString("en-US")} test client-month rows
             (zero client overlap). Features: utilisation, recent late months (last 2), and
-            previous payment-to-bill ratio. Excludes sex, age, marriage, education, and
-            raw currency amounts. Falls back to rules when history is missing or the
-            suggested payment is below half the balance.
+            previous payment-to-bill ratio (seeded demo assumes 100% paid; sensitivity at
+            5% / 25% / 50% / 100% is shown beside the estimate). Excludes sex, age,
+            marriage, education, and raw currency amounts. Falls back with no shadow
+            estimate when history is missing or the suggested payment is below half the
+            balance. Timestamps are pinned to{" "}
+            <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px] text-slate-800">
+              Asia/Kolkata
+            </code>{" "}
+            to avoid server/client timezone mismatches.
           </p>
         </div>
       </section>
