@@ -252,6 +252,7 @@ interface AppState {
 | `/plan` | `app/plan/page.tsx` | Ranked action cards (`ActionCard`) with **Rules / ML** toggle, **“Why this?”** math & ML contribution panels, rank-change badges, held-back cash-limit actions, and completed actions. |
 | `/simulator` | `app/simulator/page.tsx` | Live payment slider + available-cash slider with instant guardrail alerts and rank deltas. |
 | `/log` | `app/log/page.tsx` | Filterable audit log (`All`, `Marked done`, `Recommendations`, `Consent & system`) displaying `Mode: Rules/ML` and `modelVersion`. |
+| `/lower-rate` | `app/lower-rate/page.tsx` | Home loan repricing estimator (`lib/loanRate.ts`): compares current vs user-entered target rate (no invented market rates), same-tenure EMI/interest savings, same-EMI months saved, optional switching fee & net savings, plus an editable **Draft my request** email with copy-only button (mentions on-time payments only when confirmed). |
 
 **Modals:** `AAConsentModal.tsx` (simulated RBI-style Account Aggregator review + pre-filled demo OTP `123456`) and `YourNumbersModal.tsx` (**Try with your numbers** form with inline validation and **Back to demo profile**).
 
@@ -269,7 +270,8 @@ All tests run via Vitest (`vitest.config.ts`, Node environment, `@` path alias):
 | `lib/engine/edgeCases.test.ts` | 4 | Zero card limit (no `NaN`/`Infinity`), over-limit balance (`125%` utilisation), zero available cash (no payments suggested, autopay retained), and custom-profile validation with zero invented data. |
 | `lib/engine/mlInference.test.ts` | 7 | Python↔TS parity within `1e-10` on all 6 vectors, default `rules` mode, shadow-only ML never changing ranking, live past-payment sensitivity (`5%`–`100%`), unified 1-to-1 points-to-score rule (`612 → 636 → 648 → 678`), `< 50%` balance fallback, missing-history fallback, and `estimationMode`/`modelVersion` logging. |
 | `lib/engine/explain.test.ts` | 3 | Pairwise `#1 vs #2` / `#2 vs #3` explanations, exact sequential probability waterfall matching `scikit-learn`, and simulator flip thresholds (`₹3,000` Autopay, `₹1,300` Dispute, `₹3,600` ML cutoff). |
-| **Total** | **30** | **All passing** |
+| `lib/loanRate.test.ts` | 7 | Reducing-balance EMI math (`0%` edge case included), same-tenure interest savings, same-EMI months saved, switching fee exceeding savings, target rate higher than/equal to current, unpayable fixed EMI (`null`), invalid input validation, and on-time payment draft gating. |
+| **Total** | **37** | **All passing** |
 
 ---
 
@@ -280,6 +282,7 @@ app/
   dashboard/page.tsx       # Action-first dashboard + Your progress
   how-it-works/page.tsx    # 6-step live diagram + ML metrics table
   log/page.tsx             # Filterable decision & mode audit trail
+  lower-rate/page.tsx      # Home loan rate estimator & request email draft
   plan/page.tsx            # Rules / ML toggle + ranked ActionCards
   simulator/page.tsx       # Live payment & cash-limit simulator
   globals.css              # Design tokens, slider styles, reduced-motion animations
@@ -297,9 +300,11 @@ components/
   UtilisationBar.tsx       # Reserved-row target marker + true >100% display
   YourNumbersModal.tsx     # Custom card inputs (browser only, no invented data)
 lib/
-  engine/                  # Pure TS engine, ML artifact, inference & 5 test suites
+  engine/                  # Pure TS engine, ML artifact, inference & 6 test suites
   store/SureScoreProvider.tsx
   format.ts                # INR & timestamp formatting helpers
+  loanRate.ts              # Pure home loan EMI, savings & request-draft helpers
+  loanRate.test.ts         # 7 unit tests for EMI math & draft gating
 ml/
   download.py              # Fetches UCI 350 into gitignored ml/data/
   train.py                 # Alignment check, training, calibration plot & export
@@ -324,7 +329,7 @@ npm install
 npm run dev                  # http://localhost:3000
 
 # 2. Verify tests, types, and production build
-npm test                     # 30 Vitest unit & parity tests
+npm test                     # 37 Vitest unit & parity tests
 npx tsc --noEmit
 npm run build                # Stop `npm run dev` first so .next/ stays clean
 
@@ -346,3 +351,4 @@ python ml/train.py           # Regenerates model.json, mlModel.json, calibration
 - **Rule-based assumptions:** `points`, `urgency`, `effort`, and default rule `P(success)` are fixed assumptions in `lib/engine/config.ts`.
 - **Mock data & simulated Account Aggregator:** Seeded balances, payment history, enquiries, duplicate tradeline, `612` baseline trend, and AA consent screens are mocked client-side in `localStorage`.
 - **Not a CIBIL score:** All score figures and dashed projections are **illustrative estimates, not an official CIBIL score or a lending decision**. The 30% utilisation target is a product design choice, not a CIBIL rule.
+- **Home loan estimates are not rate offers:** `/lower-rate` uses standard reducing-balance EMI math with a target rate the user enters (no market rates invented). A better credit score does not guarantee a lower interest rate, and the **Draft my request** email is copy-only (nothing is sent).

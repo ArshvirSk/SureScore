@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronUp,
   Flame,
+  Home,
   Info,
   SearchCheck,
   ShieldAlert,
@@ -650,6 +651,35 @@ export default function DashboardPage() {
           </div>
         </section>
       )}
+
+      {/* Link to Lower your loan rate estimator */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+              <Home className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">
+                Better credit can help you ask for a better rate
+              </h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
+                Compare your current home loan rate with a target rate you type in, check
+                net savings after any switching fee, and copy an editable request email.
+                A better credit score does not guarantee a lower rate.
+              </p>
+            </div>
+          </div>
+
+          <Link
+            href="/lower-rate"
+            className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-2 text-sm font-semibold text-teal-800 transition hover:bg-teal-100/70"
+          >
+            Lower your loan rate
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
   Database,
   EyeOff,
   FileCheck2,
+  Home,
   ListX,
   ShieldBan,
   ShieldCheck,
@@ -416,6 +417,37 @@ export default function LandingPage() {
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </article>
+          </div>
+        </div>
+      </section>
+
+      {/* Band 4.5 — Home loan rate link strip (white) */}
+      <section className="border-b border-slate-200/80 bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-14">
+          <div className="flex flex-col gap-5 rounded-2xl border border-teal-200/80 bg-teal-50/50 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+            <div className="flex items-start gap-4">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-teal-700 ring-1 ring-teal-200">
+                <Home className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-slate-900 sm:text-xl">
+                  Better credit can help you ask for a better rate
+                </h2>
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
+                  Estimate how much a lower home loan rate could save on EMI or tenure
+                  after any switching fee, and copy an editable email to ask your lender.
+                  Estimates only — a better score does not guarantee a lower rate.
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href="/lower-rate"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-teal-800"
+            >
+              Lower your loan rate
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </div>
         </div>
       </section>
