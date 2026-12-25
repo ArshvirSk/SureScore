@@ -23,6 +23,8 @@ import {
 import {
   ENGINE_CONFIG,
   FlowStepId,
+  ML_MODEL,
+  ML_PROXY_NOTICE,
   buildModelFlow,
 } from "@/lib/engine";
 import { formatINR, formatScore, formatTimestamp } from "@/lib/format";
@@ -574,12 +576,17 @@ export default function HowItWorksPage() {
               </span>
             </div>
             <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-              Uses fixed, versioned rules in{" "}
+              Defaults to fixed, versioned rules in{" "}
               <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">
                 lib/engine/config.ts
               </code>
-              . Every recommendation cites its exact inputs, formula, guardrails, and
-              config version—no ML, fully auditable, deterministic.
+              . Optional <strong>ML mode</strong> on Action Plan estimates{" "}
+              <strong>P(success)</strong> for the payment action using Logistic
+              Regression (
+              <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px] text-slate-800">
+                {ML_MODEL.modelVersion}
+              </code>
+              ), running purely in TypeScript with zero server calls.
             </p>
           </div>
 
@@ -591,12 +598,87 @@ export default function HowItWorksPage() {
               </span>
             </div>
             <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-              Assumptions for <strong>points</strong>, <strong>P(success)</strong>,{" "}
-              <strong>urgency</strong>, and <strong>effort</strong> could be calibrated
-              over time from real outcome data (whether actions actually succeeded and
-              shifted scores), while keeping hard safety guardrails deterministic.
+              Replace the Taiwan 2005 proxy with consented outcome data from Indian
+              users, and tune <strong>points</strong>, <strong>P(success)</strong>,{" "}
+              <strong>urgency</strong>, and <strong>effort</strong> causally — while
+              keeping hard cash guardrails deterministic.
             </p>
           </div>
+        </div>
+
+        {/* ML Proxy Model Technical Summary */}
+        <div className="rounded-2xl border border-sky-200 bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Optional ML estimate of P(success) — {ML_MODEL.modelVersion}
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-600">{ML_PROXY_NOTICE}</p>
+            </div>
+            <span className="rounded-full bg-sky-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-sky-900 ring-1 ring-inset ring-sky-200">
+              UCI #350 · CC BY 4.0
+            </span>
+          </div>
+
+          <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+            <table className="w-full min-w-[460px] text-left text-xs">
+              <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-3.5 py-2.5">Model (client-split test set)</th>
+                  <th className="px-3.5 py-2.5 text-right">ROC-AUC</th>
+                  <th className="px-3.5 py-2.5 text-right">Brier score</th>
+                  <th className="px-3.5 py-2.5">Role</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
+                <tr>
+                  <td className="px-3.5 py-2.5 font-medium text-slate-700">
+                    Base rate ({(ML_MODEL.metrics.trainPositiveRate * 100).toFixed(1)}%)
+                  </td>
+                  <td className="px-3.5 py-2.5 text-right tabular-nums text-slate-700">
+                    {ML_MODEL.metrics.baseRate.rocAuc.toFixed(4)}
+                  </td>
+                  <td className="px-3.5 py-2.5 text-right tabular-nums text-slate-700">
+                    {ML_MODEL.metrics.baseRate.brier.toFixed(4)}
+                  </td>
+                  <td className="px-3.5 py-2.5 text-slate-500">Baseline</td>
+                </tr>
+                <tr className="bg-sky-50/40">
+                  <td className="px-3.5 py-2.5 font-semibold text-slate-900">
+                    Logistic Regression
+                  </td>
+                  <td className="px-3.5 py-2.5 text-right font-semibold tabular-nums text-sky-900">
+                    {ML_MODEL.metrics.logisticRegression.rocAuc.toFixed(4)}
+                  </td>
+                  <td className="px-3.5 py-2.5 text-right font-semibold tabular-nums text-sky-900">
+                    {ML_MODEL.metrics.logisticRegression.brier.toFixed(4)}
+                  </td>
+                  <td className="px-3.5 py-2.5 font-semibold text-sky-800">
+                    Served in browser
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-3.5 py-2.5 font-medium text-slate-700">LightGBM</td>
+                  <td className="px-3.5 py-2.5 text-right tabular-nums text-slate-700">
+                    {ML_MODEL.metrics.lightGbm.rocAuc.toFixed(4)}
+                  </td>
+                  <td className="px-3.5 py-2.5 text-right tabular-nums text-slate-700">
+                    {ML_MODEL.metrics.lightGbm.brier.toFixed(4)}
+                  </td>
+                  <td className="px-3.5 py-2.5 text-slate-500">Comparison</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p className="mt-3 text-xs leading-relaxed text-slate-600">
+            Trained on {ML_MODEL.metrics.trainRows.toLocaleString("en-US")} train /{" "}
+            {ML_MODEL.metrics.testRows.toLocaleString("en-US")} test client-month rows
+            (zero client overlap). Features: utilisation, recent late months (last 2), and
+            previous payment-to-bill ratio. Excludes sex, age, marriage, education, and
+            raw currency amounts. Falls back to rules when history is missing or the
+            suggested payment is below half the balance.
+          </p>
         </div>
       </section>
     </div>

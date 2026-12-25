@@ -170,6 +170,22 @@ export default function DecisionLogPage() {
                         <Icon className="h-3 w-3" aria-hidden="true" />
                         {meta.label}
                       </span>
+                      {entry.estimationMode && (
+                        <span
+                          className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${
+                            entry.estimationMode === "ml"
+                              ? "bg-sky-50 text-sky-900 ring-sky-200"
+                              : "bg-slate-100 text-slate-700 ring-slate-200"
+                          }`}
+                        >
+                          Mode: {entry.estimationMode === "ml" ? "ML" : "Rules"}
+                        </span>
+                      )}
+                      {entry.modelVersion && (
+                        <span className="rounded-md bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-slate-600 ring-1 ring-slate-200">
+                          {entry.modelVersion}
+                        </span>
+                      )}
                       {entry.priorityScore !== undefined && (
                         <span className="rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800 tabular-nums">
                           Priority {formatScore(entry.priorityScore)}

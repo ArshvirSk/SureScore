@@ -5,18 +5,38 @@ import {
   ArrowRight,
   Calculator,
   CheckCircle2,
+  Info,
   ShieldBan,
   SlidersHorizontal,
 } from "lucide-react";
 
 import { ActionCard } from "@/components/ActionCard";
+import { ML_MODEL, ML_PROXY_NOTICE } from "@/lib/engine";
 import { formatINR } from "@/lib/format";
 import { useSureScore } from "@/lib/store/SureScoreProvider";
 
 export default function ActionPlanPage() {
-  const { state, evaluation, isCustomProfile, markActionDone, setYourNumbersOpen } =
-    useSureScore();
+  const {
+    state,
+    evaluation,
+    rulesEvaluation,
+    estimationMode,
+    setEstimationMode,
+    isCustomProfile,
+    markActionDone,
+    setYourNumbersOpen,
+  } = useSureScore();
   const { ranked, rejected } = evaluation;
+
+  const ruleRankById = new Map(
+    rulesEvaluation.ranked.map((action) => [action.id, action.rank])
+  );
+  const rankingChangedInMl =
+    estimationMode === "ml" &&
+    ranked.some((action) => ruleRankById.get(action.id) !== action.rank);
+  const paymentMlInfo = ranked.find(
+    (a) => a.id === "pay-card-a" || a.id === "pay-full-card-a"
+  )?.formula.mlExplanation;
 
   // Separate guardrail-blocked unsafe/ineligible items from already-completed items
   const guardrailBlocked = rejected.filter((r) => r.ruleId !== "already_completed");
@@ -70,6 +90,86 @@ export default function ActionPlanPage() {
         </div>
       </div>
 
+      {/* Rules / ML toggle bar */}
+      <section
+        aria-label="Probability estimate mode"
+        className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-slate-900">
+              How should we estimate payment likelihood, P(success)?
+            </p>
+            <p className="mt-0.5 text-xs text-slate-600">
+              {estimationMode === "rules"
+                ? "Rules mode is the default. Fixed estimates keep rankings steady and easy to follow."
+                : `ML mode updates only the payment step using Logistic Regression (${ML_MODEL.modelVersion}). Autopay and dispute stay rule-based.`}
+            </p>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Switch between Rules and ML estimate"
+            className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-slate-100 p-1"
+          >
+            <button
+              type="button"
+              aria-pressed={estimationMode === "rules"}
+              onClick={() => setEstimationMode("rules")}
+              className={`min-h-[38px] rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+                estimationMode === "rules"
+                  ? "bg-white text-teal-800 shadow-xs ring-1 ring-slate-200"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Rules
+            </button>
+            <button
+              type="button"
+              aria-pressed={estimationMode === "ml"}
+              onClick={() => setEstimationMode("ml")}
+              className={`min-h-[38px] rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+                estimationMode === "ml"
+                  ? "bg-sky-700 text-white shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              ML
+            </button>
+          </div>
+        </div>
+
+        {estimationMode === "ml" && (
+          <div className="space-y-2 border-t border-slate-100 pt-3 text-xs">
+            <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50/80 px-3.5 py-2.5 text-sky-950">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" aria-hidden="true" />
+              <div className="space-y-1">
+                <p className="font-medium">{ML_PROXY_NOTICE}</p>
+                {!isCustomProfile && (
+                  <p className="text-[11px] text-sky-900/90">
+                    Demo profile uses <strong>labelled seeded payment history</strong>{" "}
+                    (12 months mock data) so you can see the estimate in action.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {rankingChangedInMl && (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 font-medium text-amber-950">
+                Ranking changed compared to Rules mode because the historical model
+                estimates a lower likelihood of paying at least half the balance.
+              </p>
+            )}
+
+            {paymentMlInfo && !paymentMlInfo.usedMl && paymentMlInfo.fallbackMessage && (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-amber-950">
+                <strong>Fell back to rules:</strong> {paymentMlInfo.fallbackMessage}
+              </p>
+            )}
+          </div>
+        )}
+      </section>
+
       {/* 4-step pipeline strip */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {[
@@ -122,10 +222,15 @@ export default function ActionPlanPage() {
           <div className="space-y-3.5">
             {ranked.map((action, index) => (
               <ActionCard
-                key={action.id}
+                key={`${estimationMode}-${action.id}`}
                 action={action}
                 isTopAction={index === 0}
-                defaultExpanded={index === 0}
+                defaultExpanded={
+                  index === 0 || (estimationMode === "ml" && Boolean(action.formula.mlExplanation))
+                }
+                baselineRuleRank={
+                  estimationMode === "ml" ? ruleRankById.get(action.id) : undefined
+                }
                 onMarkDone={(a) => markActionDone(a.id)}
               />
             ))}

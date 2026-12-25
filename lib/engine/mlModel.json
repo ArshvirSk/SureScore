@@ -1,0 +1,140 @@
+{
+  "modelVersion": "ml-logreg-1.0.0",
+  "modelType": "logistic_regression",
+  "trainedAt": "2026-12-25T08:10:24Z",
+  "seed": 42,
+  "dataset": {
+    "name": "UCI Default of Credit Card Clients",
+    "id": 350,
+    "license": "CC BY 4.0",
+    "doi": "10.24432/C55S3H",
+    "region": "Taiwan",
+    "period": "April\u2013September 2005",
+    "rowDefinition": "Client-month rows with previous bill utilisation > 30%",
+    "labelDefinition": "1 if following payment (PAY_AMT{k}) >= 50% of previous bill (BILL_AMT{k+1}), else 0",
+    "alignmentNote": "Verified empirically: PAY_AMT{k} pays BILL_AMT{k+1} (exact-match rate 13.55%\u201315.39% vs 1.94%\u20132.24% for same index).",
+    "excludedFeatures": [
+      "SEX",
+      "AGE",
+      "MARRIAGE",
+      "EDUCATION",
+      "raw currency amounts (LIMIT_BAL, BILL_AMT*, PAY_AMT*)"
+    ]
+  },
+  "labelNotice": "Trained on Taiwan card data from 2005 as a proxy. Not validated for Indian users or for response to recommendations.",
+  "preprocessing": {
+    "features": [
+      "utilisation",
+      "recent_late_months",
+      "prev_pay_to_bill_ratio"
+    ],
+    "clips": {
+      "utilisation": [
+        0.0,
+        1.5
+      ],
+      "recent_late_months": [
+        0,
+        2
+      ],
+      "prev_pay_to_bill_ratio": [
+        0.0,
+        2.0
+      ]
+    },
+    "scalerMean": [
+      0.7170599244465332,
+      0.3692091511878101,
+      0.0938136716530168
+    ],
+    "scalerStd": [
+      0.24222677137551618,
+      0.7091899603739311,
+      0.19608863279105268
+    ]
+  },
+  "coefficients": {
+    "intercept": -3.628654114773359,
+    "weights": {
+      "utilisation": -0.24319082976140388,
+      "recent_late_months": -0.7012164405554142,
+      "prev_pay_to_bill_ratio": 0.4238272388797399
+    }
+  },
+  "metrics": {
+    "trainRows": 45546,
+    "testRows": 11451,
+    "trainClients": 12965,
+    "testClients": 3242,
+    "trainPositiveRate": 0.037061,
+    "testPositiveRate": 0.036067,
+    "baseRate": {
+      "rocAuc": 0.5,
+      "brier": 0.0348
+    },
+    "logisticRegression": {
+      "rocAuc": 0.7229,
+      "brier": 0.0321
+    },
+    "lightGbm": {
+      "rocAuc": 0.7429,
+      "brier": 0.0316
+    }
+  },
+  "parityVectors": [
+    {
+      "name": "seeded_demo",
+      "features": {
+        "utilisation": 0.72,
+        "recent_late_months": 0,
+        "prev_pay_to_bill_ratio": 1.0
+      },
+      "expected_probability": 0.21283664954414733
+    },
+    {
+      "name": "low_ratio_clean",
+      "features": {
+        "utilisation": 0.72,
+        "recent_late_months": 0,
+        "prev_pay_to_bill_ratio": 0.05
+      },
+      "expected_probability": 0.03352879242137324
+    },
+    {
+      "name": "high_util_late_2",
+      "features": {
+        "utilisation": 0.98,
+        "recent_late_months": 2,
+        "prev_pay_to_bill_ratio": 0.1
+      },
+      "expected_probability": 0.004103818392594311
+    },
+    {
+      "name": "moderate_util_late_1",
+      "features": {
+        "utilisation": 0.45,
+        "recent_late_months": 1,
+        "prev_pay_to_bill_ratio": 0.5
+      },
+      "expected_probability": 0.04284828373279883
+    },
+    {
+      "name": "just_over_30_full_pay",
+      "features": {
+        "utilisation": 0.31,
+        "recent_late_months": 0,
+        "prev_pay_to_bill_ratio": 1.2
+      },
+      "expected_probability": 0.3860378798582562
+    },
+    {
+      "name": "clipped_extremes",
+      "features": {
+        "utilisation": 2.0,
+        "recent_late_months": 2,
+        "prev_pay_to_bill_ratio": 3.5
+      },
+      "expected_probability": 0.12930447334513337
+    }
+  ]
+}

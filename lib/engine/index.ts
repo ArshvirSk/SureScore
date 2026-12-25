@@ -9,3 +9,4 @@ export * from "./applyAction";
 export * from "./pipeline";
 export * from "./progress";
 export * from "./customProfile";
+export * from "./mlInference";

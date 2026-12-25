@@ -28,7 +28,8 @@ export function createSeedSnapshot(): UserSnapshot {
         autopayEnabled: false,
       },
     ],
-    // 12 months chronological order; most recent 9 are on-time (streak = 9).
+    // 12 months labelled seeded demo history (chronological; most recent 9 on-time, streak = 9).
+    // Used as mock history for the optional ML P(success) estimate.
     paymentHistory: [
       { id: "p-01", month: "2026-01", label: "Jan 26", accountId: "card-a", amountDue: 1800, amountPaid: 1800, status: "on_time" },
       { id: "p-02", month: "2026-02", label: "Feb 26", accountId: "card-a", amountDue: 2400, amountPaid: 2400, status: "on_time" },

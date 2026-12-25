@@ -90,6 +90,44 @@ export interface EngineSignals {
   nextDueLabel: string;
 }
 
+export type EstimationMode = "rules" | "ml";
+
+export type MLFallbackReason =
+  | "non_payment_action"
+  | "missing_payment_history"
+  | "payment_below_half_balance";
+
+export interface MLFeatureContribution {
+  feature: "utilisation" | "recent_late_months" | "prev_pay_to_bill_ratio";
+  label: string;
+  rawValue: number;
+  clippedValue: number;
+  displayValue: string;
+  standardizedValue: number;
+  weight: number;
+  logOddsContribution: number;
+  direction: "up" | "down" | "neutral";
+  plainExplanation: string;
+}
+
+export interface MLPredictionExplanation {
+  usedMl: boolean;
+  modelVersion: string;
+  probability: number;
+  intercept: number;
+  logit: number;
+  features: {
+    utilisation: number;
+    recent_late_months: number;
+    prev_pay_to_bill_ratio: number;
+  };
+  contributions: MLFeatureContribution[];
+  fallbackReason?: MLFallbackReason;
+  fallbackMessage?: string;
+  labelNotice: string;
+  outsideTrainingUtilRange?: boolean;
+}
+
 export interface ActionAssumptionInputs {
   points: number;
   probabilityOfSuccess: number;
@@ -139,6 +177,10 @@ export interface FormulaBreakdown {
   priorityScore: number;
   configVersion: string;
   assumptionsNote: string;
+  estimationMode?: EstimationMode;
+  modelVersion?: string;
+  ruleProbabilityOfSuccess?: number;
+  mlExplanation?: MLPredictionExplanation;
 }
 
 export interface RankedAction extends CandidateAction {
@@ -196,10 +238,14 @@ export interface EvaluationOptions {
   simulatedCardAPayment?: number;
   /** Override available cash for what-if guardrail exploration */
   simulatedAvailableCash?: number;
+  /** Estimation mode for P(success); defaults to "rules" */
+  estimationMode?: EstimationMode;
 }
 
 export interface EngineResult {
   configVersion: string;
+  estimationMode: EstimationMode;
+  modelVersion?: string;
   signals: EngineSignals;
   projectedSignals?: EngineSignals;
   candidates: CandidateAction[];
@@ -221,6 +267,8 @@ export interface DecisionLogEntry {
   type: DecisionLogType;
   timestamp: string;
   configVersion: string;
+  estimationMode?: EstimationMode;
+  modelVersion?: string;
   actionId?: ActionId;
   title: string;
   detail: string;
@@ -260,4 +308,6 @@ export interface AppState {
   profileMode?: "demo" | "custom";
   /** Original snapshot entered by the user when profileMode === "custom" */
   customBaselineSnapshot?: UserSnapshot;
+  /** Selected P(success) estimation mode; omitted defaults to "rules" */
+  estimationMode?: EstimationMode;
 }

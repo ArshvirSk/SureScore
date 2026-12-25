@@ -14,6 +14,8 @@ import {
   AppState,
   ENGINE_CONFIG,
   EngineResult,
+  EstimationMode,
+  ML_MODEL,
   ParsedCustomProfile,
   applyActionCompletion,
   buildInitialRecommendationLogs,
@@ -26,7 +28,8 @@ const STORAGE_KEY = "surescore_demo_state_v1";
 
 function createFreshState(): AppState {
   const snapshot = createSeedSnapshot();
-  const timestamp = new Date().toISOString();
+  // Use snapshot.lastSyncedAt so SSR and initial client hydration match with zero mismatch.
+  const timestamp = snapshot.lastSyncedAt;
   return {
     snapshot,
     completedActionIds: [],
@@ -40,12 +43,16 @@ function createFreshState(): AppState {
     },
     configVersion: ENGINE_CONFIG.version,
     profileMode: "demo",
+    estimationMode: "rules",
   };
 }
 
 interface SureScoreContextValue {
   state: AppState;
   evaluation: EngineResult;
+  rulesEvaluation: EngineResult;
+  estimationMode: EstimationMode;
+  setEstimationMode: (mode: EstimationMode) => void;
   hydrated: boolean;
   isCustomProfile: boolean;
   toastMessage: string | null;
@@ -75,6 +82,7 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
   const [lastCompletedPulse, setLastCompletedPulse] = useState(0);
   const [lastCompletedActionId, setLastCompletedActionId] = useState<ActionId | null>(null);
   const isCustomProfile = state.profileMode === "custom";
+  const estimationMode: EstimationMode = state.estimationMode ?? "rules";
 
   // Hydrate persisted state from localStorage on client mount
   useEffect(() => {
@@ -115,10 +123,68 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
 
-  const evaluation = useMemo(
-    () => evaluatePlan(state.snapshot, state.completedActionIds, {}, ENGINE_CONFIG),
+  const rulesEvaluation = useMemo(
+    () =>
+      evaluatePlan(
+        state.snapshot,
+        state.completedActionIds,
+        { estimationMode: "rules" },
+        ENGINE_CONFIG
+      ),
     [state.snapshot, state.completedActionIds]
   );
+
+  const evaluation = useMemo(
+    () =>
+      estimationMode === "rules"
+        ? rulesEvaluation
+        : evaluatePlan(
+            state.snapshot,
+            state.completedActionIds,
+            { estimationMode: "ml" },
+            ENGINE_CONFIG
+          ),
+    [state.snapshot, state.completedActionIds, estimationMode, rulesEvaluation]
+  );
+
+  const setEstimationMode = useCallback((mode: EstimationMode) => {
+    setState((prev) => {
+      const currentMode: EstimationMode = prev.estimationMode ?? "rules";
+      if (currentMode === mode) return prev;
+      const now = new Date().toISOString();
+      const nextPlan = evaluatePlan(
+        prev.snapshot,
+        prev.completedActionIds,
+        { estimationMode: mode },
+        ENGINE_CONFIG
+      );
+      const top = nextPlan.ranked[0];
+      const modelVer = mode === "ml" ? ML_MODEL.modelVersion : undefined;
+      const logEntry = {
+        id: `log-mode-${mode}-${now}`,
+        type: "recommendation" as const,
+        timestamp: now,
+        configVersion: ENGINE_CONFIG.version,
+        estimationMode: mode,
+        modelVersion: modelVer,
+        actionId: top?.id,
+        title:
+          mode === "ml"
+            ? `Switched to ML P(success) mode${top ? ` — #1: ${top.title}` : ""}`
+            : `Switched to Rules mode${top ? ` — #1: ${top.title}` : ""}`,
+        detail: top
+          ? `Top priority score is now ${top.priorityScore} (${top.formula.expression}).`
+          : "No eligible actions left to rank.",
+        priorityScore: top?.priorityScore,
+        formula: top?.formula,
+      };
+      return {
+        ...prev,
+        estimationMode: mode,
+        decisionLog: [logEntry, ...prev.decisionLog],
+      };
+    });
+  }, []);
 
   const markActionDone = useCallback(
     (actionId: ActionId, paymentAmountOverride?: number) => {
@@ -131,6 +197,7 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
           timestamp: new Date().toISOString(),
           paymentAmountOverride,
           config: ENGINE_CONFIG,
+          estimationMode: prev.estimationMode ?? "rules",
         });
         if (next === prev) {
           return prev;
@@ -169,6 +236,7 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
         fipNames: [],
       },
       configVersion: ENGINE_CONFIG.version,
+      estimationMode: "rules",
     });
     setLastCompletedPulse(0);
     setLastCompletedActionId(null);
@@ -197,6 +265,7 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
       type: "demo_reset" as const,
       timestamp: now,
       configVersion: ENGINE_CONFIG.version,
+      estimationMode: "rules" as const,
       title: "Demo reset to seeded profile",
       detail:
         "Restored Card A (₹7,200 / ₹10,000, 72% utilisation), score trend ending at 612, and initial recommendations.",
@@ -233,6 +302,11 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
           type: "aa_consent_granted",
           timestamp: now,
           configVersion: ENGINE_CONFIG.version,
+          estimationMode: prev.estimationMode ?? "rules",
+          modelVersion:
+            (prev.estimationMode ?? "rules") === "ml"
+              ? ML_MODEL.modelVersion
+              : undefined,
           title: "Account Aggregator consent granted (simulated)",
           detail: `Consent ID ${consentId}. Linked mock FIPs: ${fipNames.join(", ")}. No real bank or bureau API was called.`,
         },
@@ -257,6 +331,11 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
           type: "aa_consent_revoked",
           timestamp: now,
           configVersion: ENGINE_CONFIG.version,
+          estimationMode: prev.estimationMode ?? "rules",
+          modelVersion:
+            (prev.estimationMode ?? "rules") === "ml"
+              ? ML_MODEL.modelVersion
+              : undefined,
           title: "Account Aggregator consent paused (simulated)",
           detail:
             "Mock consent revoked by user. Demo continues showing last seeded snapshot.",
@@ -273,6 +352,9 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
     () => ({
       state,
       evaluation,
+      rulesEvaluation,
+      estimationMode,
+      setEstimationMode,
       hydrated,
       isCustomProfile,
       toastMessage,
@@ -293,6 +375,9 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
     [
       state,
       evaluation,
+      rulesEvaluation,
+      estimationMode,
+      setEstimationMode,
       hydrated,
       isCustomProfile,
       toastMessage,

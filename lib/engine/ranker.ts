@@ -7,11 +7,14 @@ import {
   CandidateAction,
   EngineConfig,
   EngineResult,
+  EstimationMode,
   EvaluationOptions,
   FormulaBreakdown,
+  MLPredictionExplanation,
   RankedAction,
   UserSnapshot,
 } from "./types";
+import { ML_MODEL, evaluatePaymentActionML } from "./mlInference";
 
 function roundTo2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -23,7 +26,13 @@ function formatNum(value: number): string {
 
 export function calculatePriorityBreakdown(
   action: CandidateAction,
-  config: EngineConfig = ENGINE_CONFIG
+  config: EngineConfig = ENGINE_CONFIG,
+  mlMeta?: {
+    estimationMode: EstimationMode;
+    modelVersion?: string;
+    ruleProbabilityOfSuccess: number;
+    mlExplanation?: MLPredictionExplanation;
+  }
 ): FormulaBreakdown {
   const { points, probabilityOfSuccess, urgency, effort } = action.inputs;
   if (effort <= 0) {
@@ -32,7 +41,11 @@ export function calculatePriorityBreakdown(
   const rawScore = (points * probabilityOfSuccess * urgency) / effort;
   const priorityScore = roundTo2(rawScore);
 
-  const expression = `${points} × ${formatNum(probabilityOfSuccess)} × ${formatNum(urgency)} ÷ ${effort} = ${formatNum(priorityScore)}`;
+  const pDisplay =
+    mlMeta?.mlExplanation?.usedMl
+      ? probabilityOfSuccess.toFixed(2)
+      : formatNum(probabilityOfSuccess);
+  const expression = `${points} × ${pDisplay} × ${formatNum(urgency)} ÷ ${effort} = ${formatNum(priorityScore)}`;
 
   return {
     expression,
@@ -44,6 +57,10 @@ export function calculatePriorityBreakdown(
     priorityScore,
     configVersion: config.version,
     assumptionsNote: action.assumptionsNote,
+    estimationMode: mlMeta?.estimationMode ?? "rules",
+    modelVersion: mlMeta?.modelVersion,
+    ruleProbabilityOfSuccess: mlMeta?.ruleProbabilityOfSuccess ?? probabilityOfSuccess,
+    mlExplanation: mlMeta?.mlExplanation,
   };
 }
 
@@ -52,12 +69,53 @@ export function calculatePriorityBreakdown(
  */
 export function rankActions(
   eligible: CandidateAction[],
-  config: EngineConfig = ENGINE_CONFIG
+  config: EngineConfig = ENGINE_CONFIG,
+  context?: {
+    snapshot?: UserSnapshot;
+    estimationMode?: EstimationMode;
+  }
 ): RankedAction[] {
+  const estimationMode: EstimationMode = context?.estimationMode ?? "rules";
+
   const scored = eligible.map((action) => {
-    const formula = calculatePriorityBreakdown(action, config);
+    const ruleProbability = action.inputs.probabilityOfSuccess;
+    let effectiveAction = action;
+    let mlExplanation: MLPredictionExplanation | undefined;
+
+    if (estimationMode === "ml" && context?.snapshot) {
+      if (action.id === "pay-card-a" || action.id === "pay-full-card-a") {
+        const card =
+          context.snapshot.cards.find((c) => c.id === action.targetCardId) ??
+          context.snapshot.cards[0];
+        mlExplanation = evaluatePaymentActionML(
+          context.snapshot,
+          action.paymentAmount,
+          card?.balance ?? 0,
+          ruleProbability,
+          ML_MODEL
+        );
+        if (mlExplanation.usedMl) {
+          // Round probability to 4 decimals for clean display while matching model output
+          const mlProb = Math.round(mlExplanation.probability * 10000) / 10000;
+          effectiveAction = {
+            ...action,
+            inputs: {
+              ...action.inputs,
+              probabilityOfSuccess: mlProb,
+            },
+          };
+        }
+      }
+    }
+
+    const formula = calculatePriorityBreakdown(effectiveAction, config, {
+      estimationMode,
+      modelVersion: estimationMode === "ml" ? ML_MODEL.modelVersion : undefined,
+      ruleProbabilityOfSuccess: ruleProbability,
+      mlExplanation,
+    });
     return {
-      ...action,
+      ...effectiveAction,
       rank: 0,
       priorityScore: formula.priorityScore,
       formula,
@@ -116,6 +174,7 @@ export function evaluatePlan(
     projectedSignals = computeSignals(projectedSnapshot, config);
   }
 
+  const estimationMode: EstimationMode = options.estimationMode ?? "rules";
   const candidates = generateCandidateActions(snapshot, signals, config, options);
   const { eligible, rejected } = applyGuardrails(
     candidates,
@@ -123,10 +182,12 @@ export function evaluatePlan(
     completedActionIds,
     options.simulatedAvailableCash
   );
-  const ranked = rankActions(eligible, config);
+  const ranked = rankActions(eligible, config, { snapshot, estimationMode });
 
   return {
     configVersion: config.version,
+    estimationMode,
+    modelVersion: estimationMode === "ml" ? ML_MODEL.modelVersion : undefined,
     signals,
     projectedSignals,
     candidates,

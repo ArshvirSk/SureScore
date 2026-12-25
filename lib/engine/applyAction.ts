@@ -6,8 +6,10 @@ import {
   AppState,
   DecisionLogEntry,
   EngineConfig,
+  EstimationMode,
   UserSnapshot,
 } from "./types";
+import { ML_MODEL } from "./mlInference";
 
 function cloneSnapshot(snapshot: UserSnapshot): UserSnapshot {
   return {
@@ -43,9 +45,12 @@ export function applyActionCompletion(
     timestamp?: string;
     paymentAmountOverride?: number;
     config?: EngineConfig;
+    estimationMode?: EstimationMode;
   } = {}
 ): AppState {
   const config = options.config ?? ENGINE_CONFIG;
+  const estimationMode: EstimationMode =
+    options.estimationMode ?? state.estimationMode ?? "rules";
   const timestamp = options.timestamp ?? new Date().toISOString();
 
   // Strict idempotency guard: marking done twice produces zero state change.
@@ -56,9 +61,12 @@ export function applyActionCompletion(
   const evaluation = evaluatePlan(
     state.snapshot,
     state.completedActionIds,
-    options.paymentAmountOverride !== undefined && actionId === "pay-card-a"
-      ? { simulatedCardAPayment: options.paymentAmountOverride }
-      : {},
+    {
+      estimationMode,
+      ...(options.paymentAmountOverride !== undefined && actionId === "pay-card-a"
+        ? { simulatedCardAPayment: options.paymentAmountOverride }
+        : {}),
+    },
     config
   );
 
@@ -111,6 +119,8 @@ export function applyActionCompletion(
     type: "action_done",
     timestamp,
     configVersion: config.version,
+    estimationMode,
+    modelVersion: estimationMode === "ml" ? ML_MODEL.modelVersion : undefined,
     actionId,
     title: `Marked done: ${rankedAction.title}`,
     detail:
@@ -139,14 +149,17 @@ export function applyActionCompletion(
 export function buildInitialRecommendationLogs(
   snapshot: UserSnapshot,
   timestamp: string,
-  config: EngineConfig = ENGINE_CONFIG
+  config: EngineConfig = ENGINE_CONFIG,
+  estimationMode: EstimationMode = "rules"
 ): DecisionLogEntry[] {
-  const result = evaluatePlan(snapshot, [], {}, config);
+  const result = evaluatePlan(snapshot, [], { estimationMode }, config);
   return result.ranked.map((action) => ({
-    id: `log-rec-${action.id}`,
+    id: `log-rec-${estimationMode}-${action.id}`,
     type: "recommendation" as const,
     timestamp,
     configVersion: config.version,
+    estimationMode,
+    modelVersion: estimationMode === "ml" ? ML_MODEL.modelVersion : undefined,
     actionId: action.id,
     title: `Recommended #${action.rank}: ${action.title}`,
     detail: action.expectedOutcome,

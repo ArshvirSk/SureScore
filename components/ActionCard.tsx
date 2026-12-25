@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
+  ArrowDown,
+  ArrowUp,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
+  Info,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -19,6 +22,8 @@ interface ActionCardProps {
   onMarkDone: (action: RankedAction) => void;
   defaultExpanded?: boolean;
   isTopAction?: boolean;
+  /** Rank in rule-based mode, used to show rank change when ML mode is active */
+  baselineRuleRank?: number;
 }
 
 const CATEGORY_LABELS: Record<RankedAction["category"], string> = {
@@ -32,8 +37,16 @@ export function ActionCard({
   onMarkDone,
   defaultExpanded = false,
   isTopAction = false,
+  baselineRuleRank,
 }: ActionCardProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const ml = action.formula.mlExplanation;
+  const rankChanged =
+    baselineRuleRank !== undefined && baselineRuleRank !== action.rank;
+  const movedUp = baselineRuleRank !== undefined && action.rank < baselineRuleRank;
+  const pDisplay = ml?.usedMl
+    ? action.formula.probabilityOfSuccess.toFixed(2)
+    : action.formula.probabilityOfSuccess.toFixed(1);
 
   return (
     <article
@@ -70,6 +83,33 @@ export function ActionCard({
                   <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800 ring-1 ring-inset ring-teal-200">
                     <Sparkles className="h-3 w-3" aria-hidden="true" />
                     Top priority
+                  </span>
+                )}
+                {rankChanged && (
+                  <span
+                    className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      movedUp
+                        ? "bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200"
+                        : "bg-amber-50 text-amber-900 ring-1 ring-inset ring-amber-200"
+                    }`}
+                  >
+                    {movedUp ? (
+                      <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                    ) : (
+                      <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    Was #{baselineRuleRank} in Rules
+                  </span>
+                )}
+                {action.formula.estimationMode === "ml" && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${
+                      ml?.usedMl
+                        ? "bg-sky-50 text-sky-900 ring-sky-200"
+                        : "bg-slate-100 text-slate-600 ring-slate-200"
+                    }`}
+                  >
+                    {ml?.usedMl ? "ML P(success)" : "Rule-based"}
                   </span>
                 )}
               </div>
@@ -159,8 +199,13 @@ export function ActionCard({
                 <div className="rounded-lg bg-white p-2.5 ring-1 ring-slate-200/80">
                   <span className="block text-[11px] text-slate-500">P(success)</span>
                   <span className="mt-0.5 block text-base font-bold text-slate-900 tabular-nums">
-                    {action.formula.probabilityOfSuccess.toFixed(1)}
+                    {pDisplay}
                   </span>
+                  {ml?.usedMl && action.formula.ruleProbabilityOfSuccess !== undefined && (
+                    <span className="block text-[10px] text-slate-500 tabular-nums">
+                      Rule: {action.formula.ruleProbabilityOfSuccess.toFixed(1)}
+                    </span>
+                  )}
                 </div>
                 <div className="rounded-lg bg-white p-2.5 ring-1 ring-slate-200/80">
                   <span className="block text-[11px] text-slate-500">Urgency</span>
@@ -181,9 +226,69 @@ export function ActionCard({
               </p>
 
               <p className="mt-2.5 leading-relaxed text-slate-600">
-                <strong className="font-medium text-slate-800">Assumptions:</strong>{" "}
+                <strong className="font-medium text-slate-800">
+                  {ml?.usedMl ? "Rule assumptions (baseline):" : "Assumptions:"}
+                </strong>{" "}
                 {action.formula.assumptionsNote}
               </p>
+
+              {/* ML feature contribution breakdown or plain-language fallback */}
+              {ml && ml.usedMl && (
+                <div className="mt-3 space-y-2.5 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-semibold text-sky-950">
+                      What drove this ML estimate ({(ml.probability * 100).toFixed(1)}%)
+                    </p>
+                    <span className="rounded bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-900 ring-1 ring-sky-200">
+                      {ml.modelVersion}
+                    </span>
+                  </div>
+
+                  <ul className="space-y-1.5">
+                    {ml.contributions.map((c) => (
+                      <li
+                        key={c.feature}
+                        className="flex flex-col gap-1 rounded-lg bg-white px-3 py-2 ring-1 ring-sky-100 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div>
+                          <span className="font-semibold text-slate-900">
+                            {c.label}: {c.displayValue}
+                          </span>
+                          <p className="text-[11px] text-slate-600">
+                            {c.plainExplanation}
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
+                            c.direction === "up"
+                              ? "bg-emerald-50 text-emerald-800"
+                              : c.direction === "down"
+                                ? "bg-rose-50 text-rose-800"
+                                : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          {c.logOddsContribution >= 0 ? "+" : ""}
+                          {c.logOddsContribution.toFixed(2)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <p className="flex items-start gap-1.5 text-[11px] leading-snug text-sky-900">
+                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{ml.labelNotice}</span>
+                  </p>
+                </div>
+              )}
+
+              {ml && !ml.usedMl && ml.fallbackMessage && (
+                <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-950">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
+                  <span>
+                    <strong>Fell back to rules:</strong> {ml.fallbackMessage}
+                  </span>
+                </div>
+              )}
             </div>
           )}
         </div>
