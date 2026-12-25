@@ -187,6 +187,9 @@ export function ProgressSection({
             {showScoreProjection && progress.projectedPointsTotal > 0
               ? `+${progress.projectedPointsTotal} pts projected`
               : "Tracked below"}
+            {showScoreProjection && progress.pendingPointsTotal > 0
+              ? ` · ${progress.pendingPointsTotal} pending`
+              : ""}
           </p>
         </div>
       </div>
@@ -266,9 +269,15 @@ export function ProgressSection({
 
                   <div className="flex shrink-0 items-center gap-2">
                     {showScoreProjection && (
-                      <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800 tabular-nums">
-                        +{item.pointsAdded} pts
-                      </span>
+                      item.isDisputeFiled ? (
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900 ring-1 ring-inset ring-amber-200 tabular-nums">
+                          +{item.pendingPoints} pts pending
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800 tabular-nums">
+                          +{item.pointsAdded} pts
+                        </span>
+                      )
                     )}
                     {isOpen ? (
                       <ChevronUp className="h-4 w-4 text-slate-400" aria-hidden="true" />
@@ -310,11 +319,22 @@ export function ProgressSection({
                       )}
                       {showScoreProjection && (
                         <span className="tabular-nums">
-                          Projected score:{" "}
-                          <strong className="text-sky-800">
-                            {item.projectedScoreAfter}
-                          </strong>{" "}
-                          (cap {progress.scoreCap})
+                          {item.isDisputeFiled ? (
+                            <>
+                              Status:{" "}
+                              <strong className="text-amber-900">
+                                +{item.pendingPoints} pts pending (excluded from projection)
+                              </strong>
+                            </>
+                          ) : (
+                            <>
+                              Projected score:{" "}
+                              <strong className="text-sky-800">
+                                {item.projectedScoreAfter}
+                              </strong>{" "}
+                              (cap {progress.scoreCap})
+                            </>
+                          )}
                         </span>
                       )}
                     </div>

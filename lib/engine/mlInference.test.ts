@@ -140,8 +140,10 @@ describe("SureScore ML mode — scope, ranking, and fallbacks", () => {
       timestamp: "2026-12-25T10:03:00+05:30",
     });
     const progress3 = buildProgressSummary(afterDispute);
-    expect(afterDispute.snapshot.scoreTrend.at(-1)?.score).toBe(progress3.projectedScore);
-    expect(progress3.projectedScore).toBe(678); // 648 + 30
+    // Dispute is only filed, so 30 pts remain pending and out of score/projection
+    expect(afterDispute.snapshot.scoreTrend.at(-1)?.score).toBe(648);
+    expect(progress3.projectedScore).toBe(648);
+    expect(progress3.pendingPointsTotal).toBe(30);
   });
 
   it("falls back to rules when suggested payment is below half the balance", () => {

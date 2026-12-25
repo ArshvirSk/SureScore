@@ -115,7 +115,7 @@ modeledScoreChange = action.points     (1-to-1; appliedScoreFactor = 1.0)
 projected_t        = min(900, 612 + Σ_{i=1..t} points_i)
 ```
 
-`P(success)` is used **only** to rank actions by likelihood — it is never multiplied into the completed score change. Completing all three seeded actions produces `612 → 636 → 648 → 678` consistently in both `snapshot.scoreTrend` and `ProgressSummary.chartData`. Duplicate `action_done` entries for the same `actionId` are deduplicated before summation, and custom user profiles (`scoreTrend.length === 0`) invent neither a baseline nor a projection.
+`P(success)` is used **only** to rank actions by likelihood — it is never multiplied into the completed score change. Completing payment and autopay produces `612 → 636 → 648` consistently in both `snapshot.scoreTrend` and `ProgressSummary.chartData`. Filing the duplicate dispute leaves its **30 points pending** (excluded from the projection until resolved). Duplicate `action_done` entries for the same `actionId` are deduplicated before summation, and custom user profiles (`scoreTrend.length === 0`) invent neither a baseline nor a projection.
 
 ---
 
@@ -249,7 +249,7 @@ interface AppState {
 | `/` | `app/page.tsx` | Marketing landing page with dedicated header (logo, **How it works**, **Try the demo**), two-column hero with live `LandingHeroPreview` slider, 3 problems, 6-step loop, transparency section, and disclaimer footer. |
 | `/dashboard` | `app/dashboard/page.tsx` | Action-first dashboard: `#1` top action, Card A utilisation (`UtilisationBar`) & dual-line chart (`ScoreTrendChart`), `ProgressSection` (collapsed to 1 line until an action is done), signals grid, and 12-month payment calendar. |
 | `/how-it-works` | `app/how-it-works/page.tsx` | Interactive 6-step model-flow diagram (`Connect → Diagnose → Guardrails → Prioritize → Act → Learn`), **Play walkthrough**, Inputs/Rule/Output panels, **Today vs later** (`Planned, not built`), and UCI 350 ML benchmark table. |
-| `/plan` | `app/plan/page.tsx` | Ranked action cards (`ActionCard`) with **Rules / ML** toggle, **“Why this?”** math & ML contribution panels, rank-change badges, held-back cash-limit actions, and completed actions. |
+| `/plan` | `app/plan/page.tsx` | Simplified **Your next steps** view: one large **Do this first** card + compact rows, zero scores/formulas/badges in the default view, a side drawer (`WhyDrawer`, full-screen on mobile) with up to 3 plain reasons and collapsed **Show the maths**, one collapsed held-back payment line, and secondary links below. |
 | `/simulator` | `app/simulator/page.tsx` | Live payment slider + available-cash slider with instant guardrail alerts and rank deltas. |
 | `/log` | `app/log/page.tsx` | Filterable audit log (`All`, `Marked done`, `Recommendations`, `Consent & system`) displaying `Mode: Rules/ML` and `modelVersion`. |
 | `/lower-rate` | `app/lower-rate/page.tsx` | Home loan repricing estimator (`lib/loanRate.ts`): compares current vs user-entered target rate (no invented market rates), same-tenure EMI/interest savings, same-EMI months saved, optional switching fee & net savings, plus an editable **Draft my request** email with copy-only button (mentions on-time payments only when confirmed). |
@@ -268,7 +268,7 @@ All tests run via Vitest (`vitest.config.ts`, Node environment, `@` path alias):
 | `lib/engine/pipeline.test.ts` | 3 | `buildModelFlow()` accuracy on seeded state, live updates after completion, and empty `Act` state after all actions complete. |
 | `lib/engine/progress.test.ts` | 4 | Zero-progress baseline, immutable `612` baseline + separate dashed projection, strict `900` cap, dispute counted as *filed (not resolved)*, and log deduplication. |
 | `lib/engine/edgeCases.test.ts` | 4 | Zero card limit (no `NaN`/`Infinity`), over-limit balance (`125%` utilisation), zero available cash (no payments suggested, autopay retained), and custom-profile validation with zero invented data. |
-| `lib/engine/mlInference.test.ts` | 7 | Python↔TS parity within `1e-10` on all 6 vectors, default `rules` mode, shadow-only ML never changing ranking, live past-payment sensitivity (`5%`–`100%`), unified 1-to-1 points-to-score rule (`612 → 636 → 648 → 678`), `< 50%` balance fallback, missing-history fallback, and `estimationMode`/`modelVersion` logging. |
+| `lib/engine/mlInference.test.ts` | 7 | Python↔TS parity within `1e-10` on all 6 vectors, default `rules` mode, shadow-only ML never changing ranking, live past-payment sensitivity (`5%`–`100%`), unified 1-to-1 points-to-score rule (`612 → 636 → 648`, dispute `+30` pending), `< 50%` balance fallback, missing-history fallback, and `estimationMode`/`modelVersion` logging. |
 | `lib/engine/explain.test.ts` | 3 | Pairwise `#1 vs #2` / `#2 vs #3` explanations, exact sequential probability waterfall matching `scikit-learn`, and simulator flip thresholds (`₹3,000` Autopay, `₹1,300` Dispute, `₹3,600` ML cutoff). |
 | `lib/loanRate.test.ts` | 7 | Reducing-balance EMI math (`0%` edge case included), same-tenure interest savings, same-EMI months saved, switching fee exceeding savings, target rate higher than/equal to current, unpayable fixed EMI (`null`), invalid input validation, and on-time payment draft gating. |
 | **Total** | **37** | **All passing** |
@@ -283,7 +283,7 @@ app/
   how-it-works/page.tsx    # 6-step live diagram + ML metrics table
   log/page.tsx             # Filterable decision & mode audit trail
   lower-rate/page.tsx      # Home loan rate estimator & request email draft
-  plan/page.tsx            # Rules / ML toggle + ranked ActionCards
+  plan/page.tsx            # Simplified "Your next steps" + WhyDrawer
   simulator/page.tsx       # Live payment & cash-limit simulator
   globals.css              # Design tokens, slider styles, reduced-motion animations
   icon.png                 # Brand favicon (192×192)
@@ -291,7 +291,8 @@ app/
   page.tsx                 # Landing page with live hero preview
 components/
   AAConsentModal.tsx       # Simulated Account Aggregator consent flow
-  ActionCard.tsx           # Expandable "Why this?" + ML contribution breakdown
+  ModelLabSection.tsx      # ML shadow estimate, what-if controls & benchmark table
+  WhyDrawer.tsx            # Side drawer (full-screen mobile) with "Show the maths"
   AppShell.tsx             # Landing-specific & app-wide responsive navigation
   DisclaimerBanner.tsx     # Mandatory disclaimer shown on every screen
   LandingHeroPreview.tsx   # Above-the-fold interactive preview using real engine

@@ -233,10 +233,25 @@ export default function DashboardPage() {
                 <strong className="font-medium text-slate-800">
                   If you mark this done:
                 </strong>{" "}
-                adds <strong className="tabular-nums">+{topAction.appliedScoreDelta} pts</strong>{" "}
-                (1-to-1 with its {topAction.formula.points} points, capped at 900).{" "}
+                {topAction.id === "dispute-duplicate" ? (
+                  <>
+                    marks the dispute as filed (
+                    <strong className="tabular-nums">
+                      +{topAction.formula.points} pts pending
+                    </strong>{" "}
+                    until resolved, left out of projection).
+                  </>
+                ) : (
+                  <>
+                    adds{" "}
+                    <strong className="tabular-nums">
+                      +{topAction.appliedScoreDelta} pts
+                    </strong>{" "}
+                    (1-to-1 with its {topAction.formula.points} points, capped at 900).
+                  </>
+                )}{" "}
                 <Link href="/plan" className="font-semibold text-teal-700 hover:underline">
-                  View full math &amp; ML shadow estimate on Action Plan
+                  See your next steps
                 </Link>
                 .
               </p>
@@ -394,21 +409,29 @@ export default function DashboardPage() {
                   <span className="rounded-md bg-white px-2 py-0.5 font-semibold text-slate-800 ring-1 ring-slate-200">
                     {progress.baselineScore} baseline
                   </span>
-                  {[...progress.timeline].reverse().map((item) => (
-                    <span
-                      key={item.id}
-                      className="inline-flex items-center gap-1 text-sky-900"
-                    >
-                      <span className="text-slate-400">+</span>
-                      <span className="rounded-md bg-white px-2 py-0.5 font-medium ring-1 ring-sky-200">
-                        {item.pointsAdded} {item.title.split(" ").slice(0, 2).join(" ")}
+                  {[...progress.timeline]
+                    .reverse()
+                    .filter((item) => !item.isDisputeFiled)
+                    .map((item) => (
+                      <span
+                        key={item.id}
+                        className="inline-flex items-center gap-1 text-sky-900"
+                      >
+                        <span className="text-slate-400">+</span>
+                        <span className="rounded-md bg-white px-2 py-0.5 font-medium ring-1 ring-sky-200">
+                          {item.pointsAdded} {item.title.split(" ").slice(0, 2).join(" ")}
+                        </span>
                       </span>
-                    </span>
-                  ))}
+                    ))}
                   <span className="text-slate-400">=</span>
                   <span className="rounded-md bg-sky-700 px-2 py-0.5 font-bold text-white">
                     {progress.projectedScore}
                   </span>
+                  {progress.pendingPointsTotal > 0 && (
+                    <span className="rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-900 ring-1 ring-amber-200">
+                      +{progress.pendingPointsTotal} pending
+                    </span>
+                  )}
                 </div>
               )}
             </>

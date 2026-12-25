@@ -5,7 +5,7 @@ import { EngineConfig } from "./types";
  * Every recommendation and decision-log entry records `version`.
  */
 export const POINTS_TO_SCORE_RULE =
-  "One rule everywhere: marking an action done adds its modelled points 1-to-1 to both the illustrative score estimate and the dashed projection (capped at 900). P(success) only ranks actions — it is not multiplied into the completed score change.";
+  "One rule everywhere: marking a payment or autopay action done adds its modelled points 1-to-1 to both the illustrative score estimate and the dashed projection (capped at 900). Dispute points stay pending and are left out of the projection until resolved. P(success) only ranks actions.";
 
 export const ENGINE_CONFIG: EngineConfig = {
   version: "1.0.0",
@@ -55,7 +55,8 @@ export const ENGINE_CONFIG: EngineConfig = {
     probabilityOfSuccess: 0.5,
     urgency: 0.8,
     effort: 4,
-    appliedScoreDelta: 30,
+    // Dispute is only filed, not resolved — leave 30 pts out of applied score/projection.
+    appliedScoreDelta: 0,
     assumptionsNote:
       "Assumes 30 illustrative points if the duplicate tradeline is removed, 50% dispute success within the first pass, moderate urgency, and higher paperwork effort.",
   },

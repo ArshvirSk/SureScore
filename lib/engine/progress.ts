@@ -18,6 +18,8 @@ export interface CompletedTimelineItem {
   timestamp: string;
   configVersion: string;
   pointsAdded: number;
+  /** Points awaiting resolution (e.g. filed dispute), left out of projected score */
+  pendingPoints: number;
   projectedScoreAfter: number;
   isDisputeFiled: boolean;
   expression?: string;
@@ -37,6 +39,7 @@ export interface ProgressSummary {
   baselineScore: number;
   projectedScore: number;
   projectedPointsTotal: number;
+  pendingPointsTotal: number;
   scoreCap: number;
   isCappedAtMax: boolean;
   before: {
@@ -92,23 +95,30 @@ export function buildProgressSummary(
   }
 
   let cumulativePoints = 0;
+  let pendingPointsTotal = 0;
   const timelineChronological: CompletedTimelineItem[] = uniqueDoneEntries.map(
     (entry) => {
-      const pointsAdded = Math.max(0, entry.formula?.points ?? 0);
-      cumulativePoints += pointsAdded;
-      const projectedScoreAfter = Math.min(scoreCap, baselineScore + cumulativePoints);
+      const modelledPoints = Math.max(0, entry.formula?.points ?? 0);
       const isDisputeFiled = entry.actionId === "dispute-duplicate";
+      // Disputes are only filed, not resolved — keep their points pending and out of projection.
+      const pointsAdded = isDisputeFiled ? 0 : modelledPoints;
+      const pendingPoints = isDisputeFiled ? modelledPoints : 0;
+
+      cumulativePoints += pointsAdded;
+      pendingPointsTotal += pendingPoints;
+      const projectedScoreAfter = Math.min(scoreCap, baselineScore + cumulativePoints);
 
       return {
         id: entry.id,
         actionId: entry.actionId,
         title: entry.title.replace(/^Marked done:\s*/i, ""),
         detail: isDisputeFiled
-          ? "Dispute filed (pending bureau review — not yet resolved)."
+          ? `Dispute filed — ${pendingPoints} pts pending bureau review (not included in projection until resolved).`
           : entry.detail,
         timestamp: entry.timestamp,
         configVersion: entry.configVersion,
         pointsAdded,
+        pendingPoints,
         projectedScoreAfter,
         isDisputeFiled,
         expression: entry.formula?.expression,
@@ -166,6 +176,7 @@ export function buildProgressSummary(
     baselineScore,
     projectedScore,
     projectedPointsTotal: cumulativePoints,
+    pendingPointsTotal,
     scoreCap,
     isCappedAtMax,
     before: {

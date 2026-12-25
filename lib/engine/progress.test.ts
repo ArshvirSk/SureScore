@@ -98,21 +98,25 @@ describe("SureScore engine — buildProgressSummary", () => {
 
     const afterAll = buildProgressSummary(state);
     expect(afterAll.baselineScore).toBe(612);
-    expect(afterAll.projectedPointsTotal).toBe(66); // 24 + 12 + 30
-    expect(afterAll.projectedScore).toBe(678);
+    // Dispute (30 pts) is pending until resolved, so projection includes only 24 + 12 = 36
+    expect(afterAll.projectedPointsTotal).toBe(36);
+    expect(afterAll.pendingPointsTotal).toBe(30);
+    expect(afterAll.projectedScore).toBe(648);
     expect(afterAll.now.autopayEnabled).toBe(true);
     expect(afterAll.now.openDisputes).toBe(1);
     expect(afterAll.now.activeDuplicates).toBe(0);
     expect(afterAll.now.actionsCompleted).toBe(3);
     expect(afterAll.completionPct).toBe(100);
 
-    // Dispute entry explicitly notes filed, not resolved
+    // Dispute entry explicitly shows 0 added, 30 pending, and filed not resolved
     const disputeItem = afterAll.timeline.find(
       (item) => item.actionId === "dispute-duplicate"
     );
     expect(disputeItem?.isDisputeFiled).toBe(true);
-    expect(disputeItem?.detail.toLowerCase()).toContain("filed");
-    expect(disputeItem?.detail.toLowerCase()).toContain("not yet resolved");
+    expect(disputeItem?.pointsAdded).toBe(0);
+    expect(disputeItem?.pendingPoints).toBe(30);
+    expect(disputeItem?.detail.toLowerCase()).toContain("pending");
+    expect(disputeItem?.detail.toLowerCase()).toContain("not included in projection");
   });
 
   it("caps projected score strictly at 900", () => {
