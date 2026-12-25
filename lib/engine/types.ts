@@ -256,4 +256,8 @@ export interface AppState {
     fipNames: string[];
   };
   configVersion: string;
+  /** Optional profile mode; omitted defaults to "demo" for backward compatibility */
+  profileMode?: "demo" | "custom";
+  /** Original snapshot entered by the user when profileMode === "custom" */
+  customBaselineSnapshot?: UserSnapshot;
 }

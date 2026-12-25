@@ -3,18 +3,19 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  Calculator,
   CheckCircle2,
   ShieldBan,
   SlidersHorizontal,
 } from "lucide-react";
 
 import { ActionCard } from "@/components/ActionCard";
-import { ENGINE_CONFIG } from "@/lib/engine";
 import { formatINR } from "@/lib/format";
 import { useSureScore } from "@/lib/store/SureScoreProvider";
 
 export default function ActionPlanPage() {
-  const { state, evaluation, markActionDone } = useSureScore();
+  const { state, evaluation, isCustomProfile, markActionDone, setYourNumbersOpen } =
+    useSureScore();
   const { ranked, rejected } = evaluation;
 
   // Separate guardrail-blocked unsafe/ineligible items from already-completed items
@@ -35,40 +36,54 @@ export default function ActionPlanPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">
-            Action Plan · Ranked deterministically
+            Action Plan · Ranked by impact and effort
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Your prioritised roadmap
+            Your ranked steps
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">
-            Every recommendation is scored with{" "}
+            Every step is scored with{" "}
             <span className="font-mono text-xs font-semibold text-slate-800">
               points × P(success) × urgency ÷ effort
-            </span>{" "}
-            using assumptions from config{" "}
-            <span className="rounded bg-slate-200/70 px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-800">
-              v{ENGINE_CONFIG.version}
             </span>
-            . Click <strong>&ldquo;Why this?&rdquo;</strong> on any card to inspect the math.
+            . Click <strong>&ldquo;Why this?&rdquo;</strong> on any card to see the numbers
+            behind it.
           </p>
         </div>
 
-        <Link
-          href="/simulator"
-          className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
-        >
-          <SlidersHorizontal className="h-4 w-4 text-teal-700" aria-hidden="true" />
-          Open simulator
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setYourNumbersOpen(true)}
+            className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-800"
+          >
+            <Calculator className="h-4 w-4" aria-hidden="true" />
+            {isCustomProfile ? "Edit your numbers" : "Try with your numbers"}
+          </button>
+          <Link
+            href="/simulator"
+            className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
+          >
+            <SlidersHorizontal className="h-4 w-4 text-teal-700" aria-hidden="true" />
+            Open simulator
+          </Link>
+        </div>
       </div>
 
       {/* 4-step pipeline strip */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {[
-          { step: "1", label: "Signals", value: `${evaluation.signals.utilisationPct}% util · ${evaluation.signals.paymentStreakMonths}m streak` },
-          { step: "2", label: "Candidates", value: `${evaluation.candidates.length} generated` },
-          { step: "3", label: "Guardrails", value: alreadyCompletedCount > 0 ? `${guardrailBlocked.length} blocked · ${alreadyCompletedCount} done` : `${guardrailBlocked.length} blocked` },
-          { step: "4", label: "Ranked", value: `${ranked.length} eligible` },
+          {
+            step: "1",
+            label: "Checks",
+            value:
+              state.snapshot.paymentHistory.length > 0
+                ? `${evaluation.signals.utilisationPct}% util · ${evaluation.signals.paymentStreakMonths}m streak`
+                : `${evaluation.signals.utilisationPct}% utilisation`,
+          },
+          { step: "2", label: "Ideas", value: `${evaluation.candidates.length} checked` },
+          { step: "3", label: "Filtered", value: alreadyCompletedCount > 0 ? `${guardrailBlocked.length} held back · ${alreadyCompletedCount} done` : `${guardrailBlocked.length} held back` },
+          { step: "4", label: "Ranked", value: `${ranked.length} ready` },
         ].map((item) => (
           <div
             key={item.step}
@@ -143,12 +158,11 @@ export default function ActionPlanPage() {
               id="guardrail-heading"
               className="text-sm font-semibold text-rose-950"
             >
-              Removed by safety guardrails ({guardrailBlocked.length})
+              Held back for your cash limit ({guardrailBlocked.length})
             </h2>
           </div>
           <p className="mt-1 text-xs text-rose-900/80">
-            SureScore removes unsafe or ineligible suggestions before ranking so you
-            never overpay beyond available cash.
+            The engine never suggests paying more than the available cash you enter.
           </p>
 
           <ul className="mt-3 space-y-2">
@@ -163,8 +177,8 @@ export default function ActionPlanPage() {
                   </p>
                   <p className="mt-0.5 text-slate-600">{item.reason}</p>
                 </div>
-                <span className="inline-flex w-fit shrink-0 items-center rounded-full bg-rose-100 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-rose-800">
-                  {item.ruleId}
+                <span className="inline-flex w-fit shrink-0 items-center rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-semibold text-rose-800">
+                  Over cash limit
                 </span>
               </li>
             ))}
@@ -219,7 +233,7 @@ export default function ActionPlanPage() {
                   onClick={() => markActionDone(id)}
                   className="inline-flex min-h-[36px] shrink-0 items-center justify-center rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50"
                 >
-                  Done (no-op if clicked again)
+                  Already done
                 </button>
               </li>
             ))}

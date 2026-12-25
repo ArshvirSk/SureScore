@@ -18,22 +18,23 @@ export function UtilisationBar({
   label = "Card A utilisation",
   showDesignNote = true,
 }: UtilisationBarProps) {
-  const clampedPct = Math.min(100, Math.max(0, utilisationPct));
+  const actualPct = Math.max(0, utilisationPct);
+  const barWidthPct = Math.min(100, actualPct);
   const status =
-    clampedPct <= targetPct
+    actualPct <= targetPct
       ? {
           text: "Within target",
           badge: "bg-emerald-50 text-emerald-800 ring-emerald-200",
           fill: "bg-emerald-600",
         }
-      : clampedPct <= 50
+      : actualPct <= 50
         ? {
             text: "Above target",
             badge: "bg-amber-50 text-amber-900 ring-amber-200",
             fill: "bg-amber-500",
           }
         : {
-            text: "High utilisation",
+            text: actualPct > 100 ? "Over limit" : "High utilisation",
             badge: "bg-rose-50 text-rose-800 ring-rose-200",
             fill: "bg-rose-600",
           };
@@ -51,7 +52,7 @@ export function UtilisationBar({
         </div>
         <div className="flex items-center gap-2">
           <span className="text-lg font-bold text-slate-900 tabular-nums">
-            {clampedPct}%
+            {actualPct}%
           </span>
           <span
             className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${status.badge}`}
@@ -76,14 +77,14 @@ export function UtilisationBar({
         <div
           className="relative h-3.5 w-full rounded-full bg-slate-200/80"
           role="progressbar"
-          aria-label={`${label}: ${clampedPct} percent`}
-          aria-valuenow={clampedPct}
+          aria-label={`${label}: ${actualPct} percent`}
+          aria-valuenow={actualPct}
           aria-valuemin={0}
-          aria-valuemax={100}
+          aria-valuemax={Math.max(100, Math.ceil(actualPct))}
         >
           <div
             className={`h-full rounded-full transition-all duration-300 ${status.fill}`}
-            style={{ width: `${clampedPct}%` }}
+            style={{ width: `${barWidthPct}%` }}
           />
           <div
             className="absolute -top-1 bottom-[-4px] w-0.5 rounded-full bg-slate-900"

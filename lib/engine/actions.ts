@@ -98,7 +98,10 @@ export function generateCandidateActions(
       title: `Set up autopay on ${cardA.name}`,
       shortTitle: "Set up autopay",
       category: "payment_hygiene",
-      summary: `Automates at least the minimum due (${formatINRPlain(cardA.minDue)}) ahead of ${cardA.nextDueLabel} to protect your ${signals.paymentStreakMonths}-month on-time streak.`,
+      summary:
+        signals.totalPayments > 0
+          ? `Automates at least the minimum due (${formatINRPlain(cardA.minDue)}) ahead of ${cardA.nextDueLabel} to protect your ${signals.paymentStreakMonths}-month on-time streak.`
+          : `Automates at least the minimum due (${formatINRPlain(cardA.minDue)}) ahead of ${cardA.nextDueLabel} to help ensure on-time payments.`,
       expectedOutcome: "Protects on-time payment streak automatically",
       timelineLabel: "Takes ~5 min",
       targetCardId: cardA.id,

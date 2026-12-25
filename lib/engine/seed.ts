@@ -12,7 +12,7 @@ export function createSeedSnapshot(): UserSnapshot {
     profileLabel: "Demo profile (seeded mock data)",
     availableCash: 5500,
     cashSafetyNote:
-      "Cash available after rent and essentials. Guardrails block any payment above this amount.",
+      "The engine never suggests paying more than the available cash you enter.",
     lastSyncedAt: "2026-12-25T10:30:00+05:30",
     cards: [
       {

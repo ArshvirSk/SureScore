@@ -14,8 +14,10 @@ import {
   AppState,
   ENGINE_CONFIG,
   EngineResult,
+  ParsedCustomProfile,
   applyActionCompletion,
   buildInitialRecommendationLogs,
+  createCustomSnapshot,
   createSeedSnapshot,
   evaluatePlan,
 } from "@/lib/engine";
@@ -37,6 +39,7 @@ function createFreshState(): AppState {
       fipNames: ["Example Bank Rewards (Demo)", "Horizon Finance (Demo)"],
     },
     configVersion: ENGINE_CONFIG.version,
+    profileMode: "demo",
   };
 }
 
@@ -44,13 +47,18 @@ interface SureScoreContextValue {
   state: AppState;
   evaluation: EngineResult;
   hydrated: boolean;
+  isCustomProfile: boolean;
   toastMessage: string | null;
   dismissToast: () => void;
   isConsentOpen: boolean;
   setConsentOpen: (open: boolean) => void;
+  isYourNumbersOpen: boolean;
+  setYourNumbersOpen: (open: boolean) => void;
   lastCompletedPulse: number;
   lastCompletedActionId: ActionId | null;
   markActionDone: (actionId: ActionId, paymentAmountOverride?: number) => void;
+  applyCustomProfile: (data: ParsedCustomProfile) => void;
+  backToDemoProfile: () => void;
   resetDemo: () => void;
   grantAAConsent: (fipNames: string[]) => void;
   revokeAAConsent: () => void;
@@ -63,8 +71,10 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isConsentOpen, setConsentOpen] = useState(false);
+  const [isYourNumbersOpen, setYourNumbersOpen] = useState(false);
   const [lastCompletedPulse, setLastCompletedPulse] = useState(0);
   const [lastCompletedActionId, setLastCompletedActionId] = useState<ActionId | null>(null);
+  const isCustomProfile = state.profileMode === "custom";
 
   // Hydrate persisted state from localStorage on client mount
   useEffect(() => {
@@ -114,7 +124,7 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
     (actionId: ActionId, paymentAmountOverride?: number) => {
       setState((prev) => {
         if (prev.completedActionIds.includes(actionId)) {
-          setToastMessage("Already marked done — no extra effect (idempotent).");
+          setToastMessage("Already done — no extra change.");
           return prev;
         }
         const next = applyActionCompletion(prev, actionId, {
@@ -136,6 +146,48 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
     },
     []
   );
+
+  const applyCustomProfile = useCallback((data: ParsedCustomProfile) => {
+    const now = new Date().toISOString();
+    const customSnapshot = createCustomSnapshot(data, now);
+    const initialLogs = buildInitialRecommendationLogs(
+      customSnapshot,
+      now,
+      ENGINE_CONFIG
+    );
+    setState({
+      snapshot: customSnapshot,
+      customBaselineSnapshot: customSnapshot,
+      profileMode: "custom",
+      completedActionIds: [],
+      decisionLog: initialLogs,
+      aaConsent: {
+        connected: false,
+        consentId: "USER-ENTERED",
+        grantedAt: null,
+        purpose: "Entered directly by you in this browser",
+        fipNames: [],
+      },
+      configVersion: ENGINE_CONFIG.version,
+    });
+    setLastCompletedPulse(0);
+    setLastCompletedActionId(null);
+    setYourNumbersOpen(false);
+    setToastMessage("Updated plan using your numbers (kept in this browser only).");
+  }, []);
+
+  const backToDemoProfile = useCallback(() => {
+    const fresh = createFreshState();
+    setState(fresh);
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+    setLastCompletedPulse(0);
+    setLastCompletedActionId(null);
+    setToastMessage("Back to demo profile (72% utilisation, 612 illustrative).");
+  }, []);
 
   const resetDemo = useCallback(() => {
     const fresh = createFreshState();
@@ -222,13 +274,18 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
       state,
       evaluation,
       hydrated,
+      isCustomProfile,
       toastMessage,
       dismissToast,
       isConsentOpen,
       setConsentOpen,
+      isYourNumbersOpen,
+      setYourNumbersOpen,
       lastCompletedPulse,
       lastCompletedActionId,
       markActionDone,
+      applyCustomProfile,
+      backToDemoProfile,
       resetDemo,
       grantAAConsent,
       revokeAAConsent,
@@ -237,12 +294,16 @@ export function SureScoreProvider({ children }: { children: React.ReactNode }) {
       state,
       evaluation,
       hydrated,
+      isCustomProfile,
       toastMessage,
       dismissToast,
       isConsentOpen,
+      isYourNumbersOpen,
       lastCompletedPulse,
       lastCompletedActionId,
       markActionDone,
+      applyCustomProfile,
+      backToDemoProfile,
       resetDemo,
       grantAAConsent,
       revokeAAConsent,

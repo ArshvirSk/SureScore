@@ -14,11 +14,11 @@ import {
   X,
 } from "lucide-react";
 
-import { ENGINE_CONFIG } from "@/lib/engine";
 import { useSureScore } from "@/lib/store/SureScoreProvider";
 
 import { AAConsentModal } from "./AAConsentModal";
 import { DisclaimerBanner } from "./DisclaimerBanner";
+import { YourNumbersModal } from "./YourNumbersModal";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", shortLabel: "Dash", icon: LayoutDashboard },
@@ -36,8 +36,16 @@ const NAV_ITEMS = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isLanding = pathname === "/";
-  const { state, resetDemo, setConsentOpen, toastMessage, dismissToast } =
-    useSureScore();
+  const {
+    state,
+    isCustomProfile,
+    resetDemo,
+    backToDemoProfile,
+    setConsentOpen,
+    setYourNumbersOpen,
+    toastMessage,
+    dismissToast,
+  } = useSureScore();
 
   if (isLanding) {
     return (
@@ -105,7 +113,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   Sure<span className="text-[#00A870]">Score</span>
                 </span>
                 <span className="block text-[11px] font-medium text-slate-500">
-                  Engine v{ENGINE_CONFIG.version}
+                  {isCustomProfile ? "Your numbers" : "Action planner"}
                 </span>
               </div>
             </Link>
@@ -170,6 +178,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
+      {/* Custom profile banner */}
+      {isCustomProfile && (
+        <div className="border-b border-teal-200 bg-teal-50/90 px-4 py-2.5">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 text-xs text-teal-950">
+            <span>
+              <strong>Using your own numbers</strong> — kept in this browser only. No
+              score, payment history, or duplicate record is assumed.
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setYourNumbersOpen(true)}
+                className="rounded-lg border border-teal-300 bg-white px-2.5 py-1 font-semibold text-teal-900 transition hover:bg-teal-100/60"
+              >
+                Edit numbers
+              </button>
+              <button
+                type="button"
+                onClick={backToDemoProfile}
+                className="rounded-lg bg-teal-700 px-2.5 py-1 font-semibold text-white transition hover:bg-teal-800"
+              >
+                Back to demo profile
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Main page content */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-5 sm:px-6 lg:pb-10 lg:pt-7">
         {children}
@@ -231,6 +267,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Simulated Account Aggregator Consent Modal */}
       <AAConsentModal />
+
+      {/* Try with your numbers form modal */}
+      <YourNumbersModal />
     </div>
   );
 }

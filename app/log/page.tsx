@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   CheckCircle2,
@@ -9,7 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
-import { DecisionLogType, ENGINE_CONFIG } from "@/lib/engine";
+import { DecisionLogType } from "@/lib/engine";
 import { formatScore, formatTimestamp } from "@/lib/format";
 import { useSureScore } from "@/lib/store/SureScoreProvider";
 
@@ -85,19 +86,18 @@ export default function DecisionLogPage() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">
-            Audit Trail · Persisted in localStorage
+            History · Saved in this browser
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Decision log
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">
-            Every recommendation issued, every &ldquo;Mark done&rdquo; completion, and
-            every simulated AA consent event is recorded with its timestamp and config
-            version (currently{" "}
-            <span className="rounded bg-slate-200/70 px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-800">
-              v{ENGINE_CONFIG.version}
-            </span>
-            ).
+            Every recommendation, completed step, and simulated bank link change is
+            recorded here with its time and details.{" "}
+            <Link href="/how-it-works" className="font-semibold text-teal-700 hover:underline">
+              See technical details
+            </Link>
+            .
           </p>
         </div>
       </div>
@@ -169,9 +169,6 @@ export default function DecisionLogPage() {
                       >
                         <Icon className="h-3 w-3" aria-hidden="true" />
                         {meta.label}
-                      </span>
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
-                        config v{entry.configVersion}
                       </span>
                       {entry.priorityScore !== undefined && (
                         <span className="rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800 tabular-nums">

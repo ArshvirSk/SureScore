@@ -71,12 +71,8 @@ export default function SimulatorPage() {
           Test a payment before you make it
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-600">
-          Drag the payment slider to see utilisation, guardrail checks, and the full action
-          ranking recalculate instantly using config{" "}
-          <span className="rounded bg-slate-200/70 px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-800">
-            v{ENGINE_CONFIG.version}
-          </span>
-          .
+          Drag the payment slider to see utilisation, your cash limit check, and the
+          ranked plan update live.
         </p>
       </div>
 
@@ -149,7 +145,7 @@ export default function SimulatorPage() {
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700"
               >
                 <Wallet className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
-                Available cash guardrail
+                Available cash limit
               </label>
               <span className="text-sm font-bold text-slate-900 tabular-nums">
                 {formatINR(cashOverride)}
@@ -189,9 +185,7 @@ export default function SimulatorPage() {
                 aria-hidden="true"
               />
               <div>
-                <p className="font-semibold">
-                  Guardrail triggered: {paymentRejection.ruleId}
-                </p>
+                <p className="font-semibold">Above available cash</p>
                 <p className="mt-0.5 text-rose-900/90">{paymentRejection.reason}</p>
               </div>
             </div>

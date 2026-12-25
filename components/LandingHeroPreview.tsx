@@ -62,8 +62,8 @@ export function LandingHeroPreview() {
             Live product preview
           </span>
         </div>
-        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-medium text-slate-600">
-          config v{ENGINE_CONFIG.version}
+        <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-medium text-teal-800">
+          Demo data
         </span>
       </div>
 
@@ -97,7 +97,7 @@ export function LandingHeroPreview() {
             </span>
           </div>
           <span className="block text-[10px] text-slate-500">
-            Guardrail cap
+            Max suggested payment
           </span>
         </div>
       </div>
@@ -171,9 +171,7 @@ export function LandingHeroPreview() {
               aria-hidden="true"
             />
             <div className="min-w-0">
-              <p className="font-semibold">
-                Guardrail triggered: {paymentRejection.ruleId}
-              </p>
+              <p className="font-semibold">Above available cash</p>
               <p className="mt-0.5 text-rose-900/90">{paymentRejection.reason}</p>
             </div>
           </div>
@@ -195,7 +193,7 @@ export function LandingHeroPreview() {
               <span className="font-mono">{topAction.formula.expression}</span>
               <span className="inline-flex items-center gap-1 font-medium text-emerald-800">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Cash-safe
+                Within cash limit
               </span>
             </div>
           </div>

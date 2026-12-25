@@ -13,9 +13,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "SureScore — Credit Score Action Planner (MVP Demo)",
+  title: "SureScore — Credit Score Action Planner",
   description:
-    "Deterministic, transparent credit-health coaching MVP demo. Illustrative estimate, not an official CIBIL score or a lending decision.",
+    "Clear, ranked steps to improve your credit habits using the numbers you share. Illustrative estimate, not an official CIBIL score or a lending decision.",
 };
 
 export const viewport: Viewport = {

@@ -19,12 +19,16 @@ interface ProgressSectionProps {
   progress: ProgressSummary;
   pulseKey: number;
   lastCompletedActionId: ActionId | null;
+  showScoreProjection?: boolean;
+  showDisputes?: boolean;
 }
 
 export function ProgressSection({
   progress,
   pulseKey,
   lastCompletedActionId,
+  showScoreProjection = true,
+  showDisputes = true,
 }: ProgressSectionProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -32,9 +36,28 @@ export function ProgressSection({
     setExpandedId((current) => (current === id ? null : id));
   };
 
+  // Until an action is done, shrink progress to a clean one-line prompt.
+  if (progress.now.actionsCompleted === 0) {
+    return (
+      <section
+        aria-label="Your progress"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-3 text-xs text-slate-600"
+      >
+        <div className="flex items-center gap-2">
+          <TrendingUp className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
+          <span>
+            <strong className="font-semibold text-slate-900">Your progress:</strong>{" "}
+            0 of {progress.eligibleActionsTotal} done — mark an action done above to
+            track your changes{showScoreProjection ? " and see the projection" : ""}.
+          </span>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
-      key={pulseKey > 0 ? `progress-pulse-${pulseKey}` : "progress-initial"}
+      key={pulseKey > 0 ? `progress-pulse-${pulseKey}` : "progress-active"}
       aria-labelledby="your-progress-heading"
       className={`rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6 ${
         pulseKey > 0 ? "animate-sure-pop border-teal-300" : ""
@@ -52,21 +75,31 @@ export function ProgressSection({
             </h2>
           </div>
           <p className="mt-0.5 text-xs text-slate-600">
-            Before vs now across this demo session. Baseline stays fixed at{" "}
-            <strong className="tabular-nums text-slate-900">
-              {progress.baselineScore}
-            </strong>
-            .
+            Before vs now across this session.
+            {showScoreProjection && (
+              <>
+                {" "}Baseline stays fixed at{" "}
+                <strong className="tabular-nums text-slate-900">
+                  {progress.baselineScore}
+                </strong>
+                .
+              </>
+            )}
           </p>
         </div>
 
         <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800 ring-1 ring-inset ring-teal-200 tabular-nums">
-          {progress.now.actionsCompleted} of {progress.eligibleActionsTotal} done ({progress.completionPct}%)
+          {progress.now.actionsCompleted} of {progress.eligibleActionsTotal} done (
+          {progress.completionPct}%)
         </span>
       </div>
 
-      {/* Before vs Now 4 cards */}
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {/* Before vs Now cards */}
+      <div
+        className={`mt-4 grid grid-cols-2 gap-3 ${
+          showDisputes ? "lg:grid-cols-4" : "lg:grid-cols-3"
+        }`}
+      >
         {/* Utilisation */}
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
           <p className="text-[11px] font-medium text-slate-500">Utilisation</p>
@@ -82,7 +115,7 @@ export function ProgressSection({
           <p className="mt-0.5 text-[11px] text-slate-500">
             {progress.now.utilisationPct < progress.before.utilisationPct
               ? `${(progress.before.utilisationPct - progress.now.utilisationPct).toFixed(1)}% pts lower`
-              : "Unchanged from seed"}
+              : "Unchanged from start"}
           </p>
         </div>
 
@@ -91,7 +124,7 @@ export function ProgressSection({
           <p className="text-[11px] font-medium text-slate-500">Autopay</p>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-1.5">
             <span className="text-xs font-medium text-slate-400">
-              {progress.before.autopayEnabled ? "Active" : "Off"}
+              {progress.before.autopayEnabled ? "On" : "Off"}
             </span>
             <ArrowRight className="h-3 w-3 text-slate-400" aria-hidden="true" />
             <span
@@ -102,41 +135,41 @@ export function ProgressSection({
               {progress.now.autopayEnabled && (
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
               )}
-              {progress.now.autopayEnabled ? "Active" : "Off"}
+              {progress.now.autopayEnabled ? "On" : "Off"}
             </span>
           </div>
           <p className="mt-0.5 text-[11px] text-slate-500">
-            {progress.now.autopayEnabled
-              ? "Streak protected"
-              : "Not enabled yet"}
+            {progress.now.autopayEnabled ? "Automatic payments on" : "Not turned on yet"}
           </p>
         </div>
 
-        {/* Open disputes (counts as filed, NOT resolved) */}
-        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-          <p className="text-[11px] font-medium text-slate-500">Open disputes</p>
-          <div className="mt-1.5 flex flex-wrap items-baseline gap-1.5 tabular-nums">
-            <span className="text-xs font-medium text-slate-400">
-              {progress.before.openDisputes} filed
-            </span>
-            <ArrowRight className="h-3 w-3 text-slate-400" aria-hidden="true" />
-            <span
-              className={`inline-flex items-center gap-1 text-base font-bold sm:text-lg ${
-                progress.now.openDisputes > 0 ? "text-sky-800" : "text-slate-900"
-              }`}
-            >
-              {progress.now.openDisputes > 0 && (
-                <FileWarning className="h-4 w-4" aria-hidden="true" />
-              )}
-              {progress.now.openDisputes} filed
-            </span>
+        {/* Open disputes (demo only — counts as filed, NOT resolved) */}
+        {showDisputes && (
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+            <p className="text-[11px] font-medium text-slate-500">Open disputes</p>
+            <div className="mt-1.5 flex flex-wrap items-baseline gap-1.5 tabular-nums">
+              <span className="text-xs font-medium text-slate-400">
+                {progress.before.openDisputes} filed
+              </span>
+              <ArrowRight className="h-3 w-3 text-slate-400" aria-hidden="true" />
+              <span
+                className={`inline-flex items-center gap-1 text-base font-bold sm:text-lg ${
+                  progress.now.openDisputes > 0 ? "text-sky-800" : "text-slate-900"
+                }`}
+              >
+                {progress.now.openDisputes > 0 && (
+                  <FileWarning className="h-4 w-4" aria-hidden="true" />
+                )}
+                {progress.now.openDisputes} filed
+              </span>
+            </div>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              {progress.now.openDisputes > 0
+                ? "Filed — not resolved yet"
+                : `${progress.now.activeDuplicates} duplicate flagged`}
+            </p>
           </div>
-          <p className="mt-0.5 text-[11px] text-slate-500">
-            {progress.now.openDisputes > 0
-              ? "Filed — not resolved yet"
-              : `${progress.now.activeDuplicates} duplicate flagged`}
-          </p>
-        </div>
+        )}
 
         {/* Actions completed */}
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
@@ -151,9 +184,9 @@ export function ProgressSection({
             </span>
           </div>
           <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
-            {progress.projectedPointsTotal > 0
+            {showScoreProjection && progress.projectedPointsTotal > 0
               ? `+${progress.projectedPointsTotal} pts projected`
-              : "Mark an action done"}
+              : "Tracked below"}
           </p>
         </div>
       </div>
@@ -161,11 +194,9 @@ export function ProgressSection({
       {/* Progress bar */}
       <div className="mt-4 space-y-1.5">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-medium text-slate-700">
-            Plan completion
-          </span>
+          <span className="font-medium text-slate-700">Plan completion</span>
           <span className="font-semibold text-teal-800 tabular-nums">
-            {progress.now.actionsCompleted} of {progress.eligibleActionsTotal} eligible actions
+            {progress.now.actionsCompleted} of {progress.eligibleActionsTotal} actions
           </span>
         </div>
         <div
@@ -183,115 +214,116 @@ export function ProgressSection({
         </div>
       </div>
 
-      {/* Timeline of completed actions from decision log */}
+      {/* Timeline of completed actions */}
       <div className="mt-5 border-t border-slate-100 pt-4">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Completed actions timeline
+          Completed actions
         </h3>
 
-        {progress.timeline.length === 0 ? (
-          <p className="mt-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-3 text-xs text-slate-500">
-            No actions completed yet. Click <strong>Mark done</strong> on the top action
-            below to log progress and plot the dashed illustrative projection.
-          </p>
-        ) : (
-          <ol className="mt-2.5 space-y-2">
-            {progress.timeline.map((item) => {
-              const isOpen = expandedId === item.id;
-              const isJustCompleted =
-                pulseKey > 0 && item.actionId === lastCompletedActionId;
+        <ol className="mt-2.5 space-y-2">
+          {progress.timeline.map((item) => {
+            const isOpen = expandedId === item.id;
+            const isJustCompleted =
+              pulseKey > 0 && item.actionId === lastCompletedActionId;
 
-              return (
-                <li
-                  key={item.id}
-                  className={`overflow-hidden rounded-xl border transition ${
-                    isJustCompleted
-                      ? "border-teal-400 bg-teal-50/60"
-                      : "border-slate-200 bg-white"
-                  }`}
+            return (
+              <li
+                key={item.id}
+                className={`overflow-hidden rounded-xl border transition ${
+                  isJustCompleted
+                    ? "border-teal-400 bg-teal-50/60"
+                    : "border-slate-200 bg-white"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleItem(item.id)}
+                  aria-expanded={isOpen}
+                  className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition hover:bg-slate-50/80"
                 >
-                  <button
-                    type="button"
-                    onClick={() => toggleItem(item.id)}
-                    aria-expanded={isOpen}
-                    className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition hover:bg-slate-50/80"
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <CheckCircle2
-                        className="h-4 w-4 shrink-0 text-emerald-600"
-                        aria-hidden="true"
-                      />
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="truncate text-sm font-semibold text-slate-900">
-                            {item.title}
-                          </span>
-                          {item.isDisputeFiled && (
-                            <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800 ring-1 ring-inset ring-sky-200">
-                              Filed (not resolved)
-                            </span>
-                          )}
-                        </div>
-                        <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 tabular-nums">
-                          <Clock className="h-3 w-3" aria-hidden="true" />
-                          {formatTimestamp(item.timestamp)}
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <CheckCircle2
+                      className="h-4 w-4 shrink-0 text-emerald-600"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="truncate text-sm font-semibold text-slate-900">
+                          {item.title}
                         </span>
+                        {item.isDisputeFiled && (
+                          <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800 ring-1 ring-inset ring-sky-200">
+                            Filed (not resolved)
+                          </span>
+                        )}
                       </div>
+                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 tabular-nums">
+                        <Clock className="h-3 w-3" aria-hidden="true" />
+                        {formatTimestamp(item.timestamp)}
+                      </span>
                     </div>
+                  </div>
 
-                    <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2">
+                    {showScoreProjection && (
                       <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800 tabular-nums">
                         +{item.pointsAdded} pts
                       </span>
-                      {isOpen ? (
-                        <ChevronUp className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                      )}
-                    </div>
-                  </button>
+                    )}
+                    {isOpen ? (
+                      <ChevronUp className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                    )}
+                  </div>
+                </button>
 
-                  {isOpen && (
-                    <div className="space-y-2 border-t border-slate-100 bg-slate-50/80 px-3.5 py-3 text-xs text-slate-700">
-                      <p className="font-medium text-slate-800">{item.detail}</p>
+                {isOpen && (
+                  <div className="space-y-2 border-t border-slate-100 bg-slate-50/80 px-3.5 py-3 text-xs text-slate-700">
+                    <p className="font-medium text-slate-800">{item.detail}</p>
 
-                      {item.beforeSignals && item.afterSignals && (
-                        <div className="flex flex-wrap gap-2 text-[11px]">
-                          <span className="rounded-lg bg-white px-2.5 py-1 ring-1 ring-slate-200 tabular-nums">
-                            Utilisation: {item.beforeSignals.utilisationPct}% →{" "}
-                            <strong>{item.afterSignals.utilisationPct}%</strong>
-                          </span>
-                          <span className="rounded-lg bg-white px-2.5 py-1 ring-1 ring-slate-200">
-                            Autopay: {item.beforeSignals.autopayEnabled ? "Active" : "Off"} →{" "}
-                            <strong>{item.afterSignals.autopayEnabled ? "Active" : "Off"}</strong>
-                          </span>
-                          <span className="rounded-lg bg-white px-2.5 py-1 ring-1 ring-slate-200 tabular-nums">
-                            Cash: {formatINR(item.beforeSignals.availableCash)} →{" "}
-                            <strong>{formatINR(item.afterSignals.availableCash)}</strong>
-                          </span>
-                          {item.isDisputeFiled && (
-                            <span className="rounded-lg bg-sky-50 px-2.5 py-1 font-medium text-sky-900 ring-1 ring-sky-200">
-                              Status: Dispute filed (bureau review pending)
-                            </span>
-                          )}
-                        </div>
-                      )}
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-                        <span className="font-mono">
-                          {item.expression ?? `config v${item.configVersion}`}
+                    {item.beforeSignals && item.afterSignals && (
+                      <div className="flex flex-wrap gap-2 text-[11px]">
+                        <span className="rounded-lg bg-white px-2.5 py-1 ring-1 ring-slate-200 tabular-nums">
+                          Utilisation: {item.beforeSignals.utilisationPct}% →{" "}
+                          <strong>{item.afterSignals.utilisationPct}%</strong>
                         </span>
-                        <span className="tabular-nums">
-                          Projected score after: <strong className="text-sky-800">{item.projectedScoreAfter}</strong> (cap {progress.scoreCap}) · config v{item.configVersion}
+                        <span className="rounded-lg bg-white px-2.5 py-1 ring-1 ring-slate-200">
+                          Autopay: {item.beforeSignals.autopayEnabled ? "On" : "Off"} →{" "}
+                          <strong>{item.afterSignals.autopayEnabled ? "On" : "Off"}</strong>
                         </span>
+                        <span className="rounded-lg bg-white px-2.5 py-1 ring-1 ring-slate-200 tabular-nums">
+                          Cash: {formatINR(item.beforeSignals.availableCash)} →{" "}
+                          <strong>{formatINR(item.afterSignals.availableCash)}</strong>
+                        </span>
+                        {item.isDisputeFiled && (
+                          <span className="rounded-lg bg-sky-50 px-2.5 py-1 font-medium text-sky-900 ring-1 ring-sky-200">
+                            Status: Dispute filed (waiting on bureau review)
+                          </span>
+                        )}
                       </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                      {item.expression && (
+                        <span className="font-mono">{item.expression}</span>
+                      )}
+                      {showScoreProjection && (
+                        <span className="tabular-nums">
+                          Projected score:{" "}
+                          <strong className="text-sky-800">
+                            {item.projectedScoreAfter}
+                          </strong>{" "}
+                          (cap {progress.scoreCap})
+                        </span>
+                      )}
                     </div>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
       </div>
     </section>
   );

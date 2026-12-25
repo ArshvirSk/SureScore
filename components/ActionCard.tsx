@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   CheckCircle2,
@@ -87,7 +88,7 @@ export function ActionCard({
                     className="h-3.5 w-3.5 text-emerald-600"
                     aria-hidden="true"
                   />
-                  Passed guardrails
+                  Passed cash &amp; eligibility checks
                 </span>
               </div>
             </div>
@@ -140,9 +141,12 @@ export function ActionCard({
                 <p className="font-semibold text-slate-900">
                   Formula: priority = points × P(success) × urgency ÷ effort
                 </p>
-                <span className="rounded-md bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200">
-                  config v{action.formula.configVersion}
-                </span>
+                <Link
+                  href="/how-it-works"
+                  className="text-[11px] font-semibold text-teal-700 hover:underline"
+                >
+                  See rule details
+                </Link>
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">

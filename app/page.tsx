@@ -32,14 +32,14 @@ const PROBLEMS = [
     icon: EyeOff,
     title: "Opaque score",
     description:
-      "Most credit apps hand you a single three-digit number without explaining which balance, due date, or duplicate tradeline actually drives your next step.",
+      "A single three-digit number doesn't tell you which balance, due date, or duplicate record should drive your next step.",
   },
   {
     number: "02",
     icon: ListX,
     title: "Scattered actions",
     description:
-      "Generic checklists leave you guessing what to do first — or nudge payments that exceed the cash you actually have available after essentials.",
+      "Generic checklists leave you guessing what to do first — or suggest paying more than the available cash you have on hand.",
   },
   {
     number: "03",
@@ -83,14 +83,14 @@ const LOOP_STEPS = [
     id: "act",
     step: "5",
     label: "Act",
-    note: "Idempotent Mark done",
+    note: "Safe one-time check-off",
     icon: Zap,
   },
   {
     id: "learn",
     step: "6",
     label: "Learn",
-    note: "Timestamped audit log",
+    note: "Saved step history",
     icon: BookOpen,
   },
 ];
@@ -117,7 +117,7 @@ export default function LandingPage() {
             <div className="animate-sure-fade-up space-y-6 lg:col-span-6">
               <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-semibold text-teal-800 shadow-xs ring-1 ring-inset ring-teal-200">
                 <span className="h-1.5 w-1.5 rounded-full bg-teal-600" aria-hidden="true" />
-                Explainable credit coaching · Engine v{ENGINE_CONFIG.version}
+                Explainable credit coaching
               </span>
 
               <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-[52px] lg:leading-[1.07]">
@@ -125,9 +125,9 @@ export default function LandingPage() {
               </h1>
 
               <p className="max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-                SureScore turns raw credit signals into a ranked, cash-safe action plan.
-                Every recommendation shows its exact formula, safety guardrail, and
-                timestamped decision log — with zero black-box scoring.
+                SureScore turns your credit card numbers into a clear, ranked action
+                plan — showing the simple formula behind each step and never
+                suggesting a payment larger than the available cash you enter.
               </p>
 
               <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center">
@@ -229,8 +229,8 @@ export default function LandingPage() {
                 One repeatable six-step loop
               </h2>
               <p className="mt-3 text-base text-slate-600">
-                From simulated account inputs to a logged, idempotent action — every
-                stage runs deterministically in TypeScript.
+                From sample or self-entered inputs to a saved action — every step
+                follows visible rules you can inspect.
               </p>
             </div>
 
@@ -312,8 +312,8 @@ export default function LandingPage() {
               Why you can trust it
             </h2>
             <p className="mt-3 text-base text-slate-600">
-              Every number below comes straight from the live deterministic engine
-              configuration — no hidden weights, no surprise deductions.
+              Every number below comes straight from the live scoring rules — no
+              hidden weights, no guesswork.
             </p>
           </div>
 
@@ -327,11 +327,7 @@ export default function LandingPage() {
                 Visible formula
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                Every candidate is scored using one published rule kept in{" "}
-                <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-800">
-                  config.ts
-                </code>{" "}
-                (v{ENGINE_CONFIG.version}):
+                Every action is ranked with one simple, open formula:
               </p>
               <p className="mt-3 rounded-xl bg-slate-900 px-3.5 py-2.5 font-mono text-xs font-medium text-teal-200">
                 priority = points × P(success) × urgency ÷ effort
@@ -357,12 +353,11 @@ export default function LandingPage() {
                 <ShieldBan className="h-5 w-5" aria-hidden="true" />
               </div>
               <h3 className="mt-5 text-lg font-bold text-slate-900">
-                Hard safety guardrails
+                Respects your cash limit
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                Unsafe or ineligible suggestions are stripped out before ranking ever
-                runs — so SureScore never recommends spending cash you need for
-                essentials.
+                The engine never suggests paying more than the available cash you
+                enter — over-limit options are held back before ranking.
               </p>
               {blockedFullPay && (
                 <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50/75 p-4 text-xs">
@@ -370,8 +365,8 @@ export default function LandingPage() {
                     <span className="font-semibold text-rose-950">
                       {blockedFullPay.action.title}
                     </span>
-                    <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-rose-800 ring-1 ring-rose-200">
-                      {blockedFullPay.ruleId}
+                    <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-rose-800 ring-1 ring-rose-200">
+                      Held back
                     </span>
                   </div>
                   <p className="mt-1.5 leading-relaxed text-rose-900/90">
@@ -380,8 +375,8 @@ export default function LandingPage() {
                 </div>
               )}
               <p className="mt-auto pt-4 text-xs font-medium text-slate-500">
-                Also enforces non-positive payment checks, balance caps, and strict
-                action idempotency.
+                Also checks for zero or negative amounts and prevents suggesting more
+                than your current card balance.
               </p>
             </article>
 
@@ -391,36 +386,33 @@ export default function LandingPage() {
                 <FileCheck2 className="h-5 w-5" aria-hidden="true" />
               </div>
               <h3 className="mt-5 text-lg font-bold text-slate-900">
-                Auditable decision log
+                Saved history of every step
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                Every recommendation, completed action, and simulated Account
-                Aggregator consent change is logged with its exact inputs, config
-                version, and before/after state.
+                Every suggestion and every step you mark done is recorded with the
+                time and before-and-after numbers so nothing gets lost.
               </p>
               <dl className="mt-4 space-y-2 rounded-xl border border-slate-200 bg-slate-50/80 p-4 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-slate-500">Version stamped</dt>
-                  <dd className="font-mono font-semibold text-slate-900">
-                    config v{ENGINE_CONFIG.version}
-                  </dd>
+                  <dt className="text-slate-500">Clicking Done twice</dt>
+                  <dd className="font-semibold text-emerald-800">Counted once</dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-slate-500">Repeat click safety</dt>
-                  <dd className="font-semibold text-emerald-800">Idempotent</dd>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="text-slate-500">Storage</dt>
+                  <dt className="text-slate-500">Your numbers</dt>
                   <dd className="font-semibold text-slate-900">
-                    Browser localStorage
+                    Stay in this browser
                   </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-slate-500">Reset option</dt>
+                  <dd className="font-semibold text-slate-900">Anytime</dd>
                 </div>
               </dl>
               <Link
-                href="/log"
+                href="/how-it-works"
                 className="mt-auto inline-flex items-center gap-1 pt-4 text-xs font-semibold text-teal-700 hover:text-teal-900"
               >
-                Inspect decision log
+                See technical details
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </article>
@@ -436,9 +428,9 @@ export default function LandingPage() {
               Try the demo with seeded data
             </h2>
             <p className="text-base leading-relaxed text-teal-100/90">
-              Walk through the full loop in two minutes: inspect your signals, test a
-              payment on the slider, mark an action done, verify idempotency, and reset
-              anytime. No signup required.
+              Explore the sample profile or plug in your own card limit, balance,
+              available cash, due date, and autopay setting. Reset anytime — no
+              signup required.
             </p>
             <div className="flex flex-col justify-center gap-3 pt-2 sm:flex-row">
               <Link
@@ -464,15 +456,17 @@ export default function LandingPage() {
         <div className="mx-auto max-w-6xl px-4 py-8 text-xs sm:px-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="font-semibold text-white">{MANDATORY_DISCLAIMER}.</p>
-            <p className="font-mono text-[11px] text-slate-400">
-              SureScore MVP · Engine v{ENGINE_CONFIG.version}
-            </p>
+            <Link
+              href="/how-it-works"
+              className="text-teal-300 hover:text-teal-200 hover:underline"
+            >
+              How the rules work
+            </Link>
           </div>
           <p className="mt-2 leading-relaxed text-slate-400">
             The 30% utilisation target is a product design choice, not a CIBIL rule.
-            All balances, payment history, enquiries, and Account Aggregator consent
-            screens are simulated using seeded mock data persisted in browser{" "}
-            <code className="text-slate-300">localStorage</code>.
+            Sample data and bank link screens are simulated and stay inside your
+            browser.
           </p>
         </div>
       </footer>

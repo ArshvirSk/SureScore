@@ -163,9 +163,9 @@ export function AAConsentModal() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500">Data storage</dt>
+                  <dt className="text-slate-500">Where it stays</dt>
                   <dd className="mt-0.5 font-medium text-slate-900">
-                    Browser localStorage only
+                    In this browser only
                   </dd>
                 </div>
               </dl>

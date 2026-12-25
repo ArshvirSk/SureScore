@@ -113,7 +113,10 @@ export function applyActionCompletion(
     configVersion: config.version,
     actionId,
     title: `Marked done: ${rankedAction.title}`,
-    detail: `Utilisation ${beforeSignals.utilisationPct}% → ${afterSignals.utilisationPct}% · Illustrative score ${beforeSignals.currentScoreEstimate} → ${afterSignals.currentScoreEstimate}.`,
+    detail:
+      nextSnapshot.scoreTrend.length > 0
+        ? `Utilisation ${beforeSignals.utilisationPct}% → ${afterSignals.utilisationPct}% · Illustrative score ${beforeSignals.currentScoreEstimate} → ${afterSignals.currentScoreEstimate}.`
+        : `Utilisation ${beforeSignals.utilisationPct}% → ${afterSignals.utilisationPct}%.`,
     priorityScore: rankedAction.priorityScore,
     formula: rankedAction.formula,
     beforeSignals,

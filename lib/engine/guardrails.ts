@@ -69,7 +69,7 @@ export function applyGuardrails(
         rejected.push({
           action,
           ruleId: "exceeds_available_cash",
-          reason: `Blocked for safety: ${formatINRPlain(action.paymentAmount)} exceeds available cash of ${formatINRPlain(availableCash)}.`,
+          reason: `${formatINRPlain(action.paymentAmount)} is more than the available cash you entered (${formatINRPlain(availableCash)}).`,
         });
         continue;
       }
