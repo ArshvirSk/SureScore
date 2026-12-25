@@ -1,0 +1,188 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Activity,
+  CheckCircle2,
+  ClipboardList,
+  LayoutDashboard,
+  ListChecks,
+  RotateCcw,
+  ShieldCheck,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
+
+import { ENGINE_CONFIG } from "@/lib/engine";
+import { useSureScore } from "@/lib/store/SureScoreProvider";
+
+import { AAConsentModal } from "./AAConsentModal";
+import { DisclaimerBanner } from "./DisclaimerBanner";
+
+const NAV_ITEMS = [
+  { href: "/", label: "Dashboard", shortLabel: "Home", icon: LayoutDashboard },
+  { href: "/plan", label: "Action Plan", shortLabel: "Plan", icon: ListChecks },
+  {
+    href: "/simulator",
+    label: "Simulator",
+    shortLabel: "Simulate",
+    icon: SlidersHorizontal,
+  },
+  { href: "/log", label: "Decision Log", shortLabel: "Log", icon: ClipboardList },
+];
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const { state, resetDemo, setConsentOpen, toastMessage, dismissToast } =
+    useSureScore();
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#F6F7F9]">
+      {/* Top sticky chrome */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur">
+        <DisclaimerBanner />
+
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-6">
+            <Link
+              href="/"
+              className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm">
+                <Activity className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div className="leading-tight">
+                <span className="block text-[15px] font-bold tracking-tight text-slate-900">
+                  SureScore
+                </span>
+                <span className="block text-[11px] font-medium text-slate-500">
+                  Engine v{ENGINE_CONFIG.version}
+                </span>
+              </div>
+            </Link>
+
+            {/* Desktop navigation */}
+            <nav
+              aria-label="Primary navigation"
+              className="hidden items-center gap-1 md:flex"
+            >
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition ${
+                      active
+                        ? "bg-teal-50 text-teal-800 ring-1 ring-inset ring-teal-200"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setConsentOpen(true)}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 ${
+                state.aaConsent.connected
+                  ? "bg-sky-50 text-sky-800 ring-1 ring-inset ring-sky-200 hover:bg-sky-100"
+                  : "bg-amber-50 text-amber-900 ring-1 ring-inset ring-amber-200 hover:bg-amber-100"
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {state.aaConsent.connected
+                  ? "AA Connected (Simulated)"
+                  : "Connect AA (Simulated)"}
+              </span>
+              <span className="sm:hidden">AA Mock</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={resetDemo}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-slate-900 sm:px-3"
+              aria-label="Reset demo to seeded data"
+            >
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Reset demo</span>
+              <span className="sm:hidden">Reset</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main page content */}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-5 sm:px-6 md:pb-10 md:pt-7">
+        {children}
+      </main>
+
+      {/* Mobile bottom tab navigation */}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      >
+        <div className="grid grid-cols-4">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium transition ${
+                  active ? "text-teal-700" : "text-slate-500 hover:text-slate-900"
+                }`}
+              >
+                <Icon
+                  className={`h-5 w-5 ${active ? "stroke-[2.25]" : ""}`}
+                  aria-hidden="true"
+                />
+                <span>{item.shortLabel}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Toast feedback */}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-xl bg-slate-900 px-4 py-3 text-xs font-medium text-white shadow-lg md:bottom-6"
+        >
+          <div className="flex items-center gap-2">
+            <CheckCircle2
+              className="h-4 w-4 shrink-0 text-emerald-400"
+              aria-hidden="true"
+            />
+            <span>{toastMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={dismissToast}
+            aria-label="Dismiss notification"
+            className="rounded p-1 text-slate-400 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Simulated Account Aggregator Consent Modal */}
+      <AAConsentModal />
+    </div>
+  );
+}

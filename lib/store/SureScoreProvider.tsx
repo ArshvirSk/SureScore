@@ -1,0 +1,251 @@
+"use client";
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
+import {
+  ActionId,
+  AppState,
+  ENGINE_CONFIG,
+  EngineResult,
+  applyActionCompletion,
+  buildInitialRecommendationLogs,
+  createSeedSnapshot,
+  evaluatePlan,
+} from "@/lib/engine";
+
+const STORAGE_KEY = "surescore_demo_state_v1";
+
+function createFreshState(): AppState {
+  const snapshot = createSeedSnapshot();
+  const timestamp = new Date().toISOString();
+  return {
+    snapshot,
+    completedActionIds: [],
+    decisionLog: buildInitialRecommendationLogs(snapshot, timestamp, ENGINE_CONFIG),
+    aaConsent: {
+      connected: true,
+      consentId: "AA-SIM-2026-9841",
+      grantedAt: timestamp,
+      purpose: "Credit health coaching & action planning (simulated Account Aggregator)",
+      fipNames: ["Example Bank Rewards (Demo)", "Horizon Finance (Demo)"],
+    },
+    configVersion: ENGINE_CONFIG.version,
+  };
+}
+
+interface SureScoreContextValue {
+  state: AppState;
+  evaluation: EngineResult;
+  hydrated: boolean;
+  toastMessage: string | null;
+  dismissToast: () => void;
+  isConsentOpen: boolean;
+  setConsentOpen: (open: boolean) => void;
+  markActionDone: (actionId: ActionId, paymentAmountOverride?: number) => void;
+  resetDemo: () => void;
+  grantAAConsent: (fipNames: string[]) => void;
+  revokeAAConsent: () => void;
+}
+
+const SureScoreContext = createContext<SureScoreContextValue | null>(null);
+
+export function SureScoreProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<AppState>(() => createFreshState());
+  const [hydrated, setHydrated] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isConsentOpen, setConsentOpen] = useState(false);
+
+  // Hydrate persisted state from localStorage on client mount
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as AppState;
+        if (
+          parsed &&
+          parsed.snapshot &&
+          Array.isArray(parsed.completedActionIds) &&
+          Array.isArray(parsed.decisionLog)
+        ) {
+          setState(parsed);
+        }
+      }
+    } catch {
+      // Ignore malformed storage; fall back to seeded state
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  // Persist every state change after hydration
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Storage quota or privacy mode; fail silently in demo
+    }
+  }, [state, hydrated]);
+
+  // Auto-dismiss transient feedback toast
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = window.setTimeout(() => setToastMessage(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [toastMessage]);
+
+  const evaluation = useMemo(
+    () => evaluatePlan(state.snapshot, state.completedActionIds, {}, ENGINE_CONFIG),
+    [state.snapshot, state.completedActionIds]
+  );
+
+  const markActionDone = useCallback(
+    (actionId: ActionId, paymentAmountOverride?: number) => {
+      setState((prev) => {
+        if (prev.completedActionIds.includes(actionId)) {
+          setToastMessage("Already marked done — no extra effect (idempotent).");
+          return prev;
+        }
+        const next = applyActionCompletion(prev, actionId, {
+          timestamp: new Date().toISOString(),
+          paymentAmountOverride,
+          config: ENGINE_CONFIG,
+        });
+        if (next === prev) {
+          return prev;
+        }
+        const loggedAction = next.decisionLog[0];
+        if (loggedAction) {
+          setToastMessage(`${loggedAction.title}. Plan re-ranked.`);
+        }
+        return next;
+      });
+    },
+    []
+  );
+
+  const resetDemo = useCallback(() => {
+    const fresh = createFreshState();
+    const now = new Date().toISOString();
+    const resetEntry = {
+      id: `log-reset-${now}`,
+      type: "demo_reset" as const,
+      timestamp: now,
+      configVersion: ENGINE_CONFIG.version,
+      title: "Demo reset to seeded profile",
+      detail:
+        "Restored Card A (₹7,200 / ₹10,000, 72% utilisation), score trend ending at 612, and initial recommendations.",
+    };
+    setState({
+      ...fresh,
+      decisionLog: [resetEntry, ...fresh.decisionLog],
+    });
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+    setToastMessage("Demo reset to seeded profile (72% utilisation, 612 illustrative).");
+  }, []);
+
+  const grantAAConsent = useCallback((fipNames: string[]) => {
+    const now = new Date().toISOString();
+    const consentId = `AA-SIM-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    setState((prev) => ({
+      ...prev,
+      aaConsent: {
+        connected: true,
+        consentId,
+        grantedAt: now,
+        purpose: "Credit health coaching & action planning (simulated Account Aggregator)",
+        fipNames,
+      },
+      decisionLog: [
+        {
+          id: `log-aa-grant-${now}`,
+          type: "aa_consent_granted",
+          timestamp: now,
+          configVersion: ENGINE_CONFIG.version,
+          title: "Account Aggregator consent granted (simulated)",
+          detail: `Consent ID ${consentId}. Linked mock FIPs: ${fipNames.join(", ")}. No real bank or bureau API was called.`,
+        },
+        ...prev.decisionLog,
+      ],
+    }));
+    setToastMessage("Simulated Account Aggregator consent granted.");
+  }, []);
+
+  const revokeAAConsent = useCallback(() => {
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      aaConsent: {
+        ...prev.aaConsent,
+        connected: false,
+        grantedAt: null,
+      },
+      decisionLog: [
+        {
+          id: `log-aa-revoke-${now}`,
+          type: "aa_consent_revoked",
+          timestamp: now,
+          configVersion: ENGINE_CONFIG.version,
+          title: "Account Aggregator consent paused (simulated)",
+          detail:
+            "Mock consent revoked by user. Demo continues showing last seeded snapshot.",
+        },
+        ...prev.decisionLog,
+      ],
+    }));
+    setToastMessage("Simulated AA consent paused.");
+  }, []);
+
+  const dismissToast = useCallback(() => setToastMessage(null), []);
+
+  const value = useMemo(
+    () => ({
+      state,
+      evaluation,
+      hydrated,
+      toastMessage,
+      dismissToast,
+      isConsentOpen,
+      setConsentOpen,
+      markActionDone,
+      resetDemo,
+      grantAAConsent,
+      revokeAAConsent,
+    }),
+    [
+      state,
+      evaluation,
+      hydrated,
+      toastMessage,
+      dismissToast,
+      isConsentOpen,
+      markActionDone,
+      resetDemo,
+      grantAAConsent,
+      revokeAAConsent,
+    ]
+  );
+
+  return (
+    <SureScoreContext.Provider value={value}>{children}</SureScoreContext.Provider>
+  );
+}
+
+export function useSureScore(): SureScoreContextValue {
+  const ctx = useContext(SureScoreContext);
+  if (!ctx) {
+    throw new Error("useSureScore must be used within SureScoreProvider");
+  }
+  return ctx;
+}
